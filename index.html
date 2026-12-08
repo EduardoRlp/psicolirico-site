@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="Um cantinho para encontrar letras, artistas, álbuns e singles." />
+    <title>PsicoLírico — letras e artistas</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="brand" href="#inicio" aria-label="PsicoLírico, início">
+        <span class="brand-mark">P</span><span>PsicoLírico</span>
+      </a>
+      <label class="search-box">
+        <span aria-hidden="true">⌕</span>
+        <input id="search" type="search" placeholder="Buscar artista ou música" autocomplete="off" />
+        <kbd>/</kbd>
+      </label>
+      <a class="top-link" href="#artistas">Explorar</a>
+      <button class="top-link top-button" id="login-button" type="button">Entrar</button>
+      <button class="top-link top-button" id="manage-button" type="button" hidden>Gerenciar</button>
+      <button class="top-link top-button" id="logout-button" type="button" hidden>Sair</button>
+    </header>
+
+    <div class="site-layout">
+      <aside class="sidebar">
+        <p class="sidebar-label">SEU ESPAÇO</p>
+        <a class="side-link is-current" href="#inicio"><span>⌂</span> Início</a>
+        <a class="side-link" href="#artistas"><span>◉</span> Artistas</a>
+        <a class="side-link" href="#lancamentos"><span>▤</span> Lançamentos</a>
+        <div class="sidebar-rule"></div>
+        <p class="sidebar-label">ATALHOS</p>
+        <a class="side-link side-small" href="#lancamentos">✦ <span>Todos os lançamentos</span></a>
+        <a class="side-link side-small" href="#artistas">♡ <span>Perfis em destaque</span></a>
+        <div class="sidebar-note"><span class="note-dot"></span><span>LETRAS FEITAS<br />EM CONJUNTO</span></div>
+      </aside>
+      <main id="app" class="page-shell">
+      <section class="welcome" id="inicio">
+        <div class="welcome-copy">
+          <p class="eyebrow">LETRAS, HISTÓRIAS E GENTE</p>
+          <h1>Fique meio<br />acordado.</h1>
+          <p class="intro">Letras, histórias e lançamentos de Roleplay — artista independente com raízes no rap.</p>
+          <a class="button button-light" href="#artistas">Conhecer artistas <span>↗</span></a>
+        </div>
+        <div class="welcome-art" aria-label="Arte abstrata em tons violetas e coral">
+          <div class="art-ring ring-one"></div><div class="art-ring ring-two"></div>
+          <span class="art-star">✳</span><span class="art-note">♪</span>
+          <span class="art-caption">CADA VERSO<br />TEM UMA CASA</span>
+        </div>
+        <div class="welcome-number">01 <span>/ 04</span></div>
+      </section>
+
+      <section class="section" id="artistas">
+        <div class="section-heading">
+          <div><p class="eyebrow">GENTE QUE FAZ</p><h2>Artistas</h2></div>
+          <span class="section-note" id="artist-count"></span>
+        </div>
+        <div class="artist-grid" id="artist-grid"></div>
+      </section>
+
+      <section class="section releases" id="lancamentos">
+        <div class="section-heading">
+          <div><p class="eyebrow">PRA LER E RELER</p><h2>Lançamentos</h2></div>
+          <div class="filters" role="group" aria-label="Filtrar lançamentos">
+            <button class="filter is-active" data-filter="todos">Tudo</button>
+            <button class="filter" data-filter="album">Álbuns</button>
+            <button class="filter" data-filter="single">Singles</button>
+          </div>
+        </div>
+        <div class="release-grid" id="release-grid"></div>
+        <p class="empty-state" id="empty-state" hidden>Nada encontrado. Tente outra busca.</p>
+      </section>
+
+      <footer class="footer">
+        <a class="brand brand-footer" href="#inicio"><span class="brand-mark">P</span><span>PsicoLírico</span></a>
+        <span>Artista independente com raízes no rap.</span>
+        <span>Feito em conjunto <span class="heart">♥</span></span>
+      </footer>
+      </main>
+    </div>
+
+    <dialog id="detail-dialog" class="detail-dialog">
+      <button class="dialog-close" aria-label="Fechar">×</button>
+      <div id="detail-content"></div>
+    </dialog>
+    <dialog id="auth-dialog" class="detail-dialog form-dialog">
+      <button class="dialog-close" aria-label="Fechar">×</button>
+      <div class="form-panel">
+        <p class="eyebrow">ÁREA DE COLABORAÇÃO</p>
+        <h2 id="auth-title">Entrar</h2>
+        <p class="form-help">Crie uma conta com o e-mail que o administrador aprovou para colaborar.</p>
+        <form id="login-form" class="editor-form">
+          <label>E-mail<input id="login-email" type="email" autocomplete="username" required /></label>
+          <label>Senha<input id="login-password" type="password" autocomplete="current-password" required /></label>
+          <button class="button button-light" type="submit">Entrar <span>↗</span></button>
+        </form>
+        <form id="signup-form" class="editor-form" hidden>
+          <label>E-mail aprovado<input id="signup-email" type="email" autocomplete="email" required /></label>
+          <label>Crie uma senha<input id="signup-password" type="password" autocomplete="new-password" minlength="8" required /></label>
+          <button class="button button-light" type="submit">Criar conta <span>↗</span></button>
+        </form>
+        <button class="auth-toggle" id="auth-mode-toggle" type="button">Primeira vez? Criar conta</button>
+        <p class="form-message" id="auth-message" role="status"></p>
+      </div>
+    </dialog>
+    <dialog id="manage-dialog" class="detail-dialog form-dialog manage-dialog">
+      <button class="dialog-close" aria-label="Fechar">×</button>
+      <div class="form-panel">
+        <p class="eyebrow">CATÁLOGO</p>
+        <h2>Gerenciar conteúdo</h2>
+        <p class="form-help">Adicione artistas, lançamentos e letras. Os dados serão compartilhados depois que conectarmos o banco online.</p>
+        <p class="form-message" id="manage-message" role="status"></p>
+        <section class="editor-section">
+          <h3>Artista</h3>
+          <form id="artist-form" class="editor-form">
+            <input id="artist-id" type="hidden" />
+            <input id="artist-avatar-path" type="hidden" />
+            <label>Nome artístico<input id="artist-name" required /></label>
+            <label>Estilo musical<input id="artist-genre" placeholder="Ex.: rap independente" /></label>
+            <label>Descrição<textarea id="artist-bio" rows="3"></textarea></label>
+            <label>Imagem do perfil<input id="artist-avatar" type="file" accept="image/png,image/jpeg,image/webp" /></label>
+            <button class="button button-light" type="submit">Salvar artista</button>
+          </form>
+          <div class="manage-list" id="manage-artists"></div>
+        </section>
+        <section class="editor-section">
+          <h3>Álbum ou single</h3>
+          <form id="release-form" class="editor-form">
+            <input id="release-id" type="hidden" />
+            <input id="release-cover-path" type="hidden" />
+            <label>Artista<select id="release-artist" required></select></label>
+            <label>Nome do lançamento<input id="release-title" required /></label>
+            <label>Tipo<select id="release-kind"><option value="single">Single</option><option value="album">Álbum</option></select></label>
+            <label>Ano (opcional)<input id="release-year" type="number" min="1900" max="2100" /></label>
+            <label>Capa<input id="release-cover" type="file" accept="image/png,image/jpeg,image/webp" /></label>
+            <button class="button button-light" type="submit">Salvar lançamento</button>
+          </form>
+          <div class="manage-list" id="manage-releases"></div>
+        </section>
+        <section class="editor-section">
+          <h3>Música e letra</h3>
+          <form id="track-form" class="editor-form">
+            <input id="track-id" type="hidden" />
+            <label>Lançamento<select id="track-release" required></select></label>
+            <label>Nome da música<input id="track-title" required /></label>
+            <label>Letra<textarea id="track-lyrics" rows="10" required></textarea></label>
+            <button class="button button-light" type="submit">Salvar música e letra</button>
+          </form>
+          <div class="manage-list" id="manage-tracks"></div>
+        </section>
+      </div>
+    </dialog>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="config.js"></script>
+    <script src="script.js"></script>
+  </body>
+</html>

@@ -1,0 +1,548 @@
+// Conteúdo local para a demonstração. Quando o banco for configurado, o catálogo virá de lá.
+const sampleArtists = [
+  {
+    id: 'roleplay', name: 'Roleplay', genre: 'Rap independente', initial: 'R',
+    color: 'linear-gradient(145deg, #8e4d2c, #3b2526)',
+    bio: 'Artista independente com raízes no rap.',
+    releases: [
+      {
+        id: 'fique-meio-acordado', title: 'Fique Meio Acordado', type: 'single',
+        color: 'linear-gradient(145deg, #9b5a23, #38251e)', image: 'assets/fique-meio-acordado.png',
+        tracks: [{
+          id: 'fique-meio-acordado-track', title: 'Fique Meio Acordado', track_number: 1,
+          lyrics: `[Verse 1]
+I remember when we were just two kids
+I used to love you when I was six
+Now I'm twenty and still want your lips
+Hey!...
+Do you remember?
+We were in the same class
+Damn...
+You became awesome
+I'm here I am...
+Burning some grass
+Haha...
+Now skip it!
+
+[Chorus]
+Maybe it was just a dream
+I kinda like you
+Wasn't so bad how it seems
+I kinda like you
+Please, say you like me too
+
+[Verse 2]
+Now we were ten
+Still innocent
+Gimme a hug and I lost my mind
+I get it when you sing a heart in my hand
+But you didn't get my sign
+Gave lights to start my band
+I was solo
+Didn't get it?
+Covered with sand
+Feeling dumb while kissing your photo
+Haha...
+Now skip it
+
+[Chorus]
+Maybe it was just a dream
+I kinda like you
+Wasn't so bad how it seems
+I kinda like you
+Please, say you like me too
+
+[Verse 3]
+Fuck it!
+You're just my imagination
+You're real
+But don't even notice me
+Pain in the ass, huh?
+Nowadays I'm happy
+Could be happier with you
+Better than us?
+I don't know
+Now...
+Want a ticket for my show?
+No?
+Gimme a hug, so
+I don't want to sleep alone
+No more
+I'm forever here for you
+Haha
+Sad, huh?
+I don't give a fuck
+
+[Chorus]
+Maybe it was just a dream
+I kinda like you
+Wasn't so lucky
+I kinda like you
+You don't?
+Huh, I don't give a fuck!`
+        }]
+      }
+    ]
+  }
+];
+
+const palette = [
+  'linear-gradient(145deg, #8e4d2c, #3b2526)',
+  'linear-gradient(145deg, #79538e, #30233c)',
+  'linear-gradient(145deg, #518d83, #21494a)',
+  'linear-gradient(145deg, #bd6e80, #5d426c)'
+];
+const appConfig = window.APP_CONFIG || {};
+const hasSupabaseConfig = Boolean(appConfig.supabaseUrl && appConfig.supabasePublishableKey);
+const isWebAddress = window.location.protocol === 'http:' || window.location.protocol === 'https:';
+const supabaseClient = window.supabase && hasSupabaseConfig && isWebAddress
+  ? window.supabase.createClient(appConfig.supabaseUrl, appConfig.supabasePublishableKey)
+  : null;
+
+let artists = sampleArtists;
+let activeFilter = 'todos';
+let currentUser = null;
+let currentUserIsEditor = false;
+
+const artistGrid = document.querySelector('#artist-grid');
+const releaseGrid = document.querySelector('#release-grid');
+const searchInput = document.querySelector('#search');
+const emptyState = document.querySelector('#empty-state');
+const detailDialog = document.querySelector('#detail-dialog');
+const authDialog = document.querySelector('#auth-dialog');
+const manageDialog = document.querySelector('#manage-dialog');
+const detailContent = document.querySelector('#detail-content');
+
+function escapeHtml(value = '') {
+  return String(value).replace(/[&<>"']/g, (character) => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  })[character]);
+}
+
+function allReleases() {
+  return artists.flatMap((artist) => artist.releases.map((release) => ({ ...release, artist })));
+}
+
+function showMessage(targetId, message, isError = false) {
+  const target = document.getElementById(targetId);
+  target.textContent = message;
+  target.classList.toggle('is-error', isError);
+}
+
+function drawArtists(query = '') {
+  const matching = artists.filter((artist) => `${artist.name} ${artist.genre}`.toLowerCase().includes(query));
+  document.querySelector('#artist-count').textContent = `${matching.length} ${matching.length === 1 ? 'PERFIL' : 'PERFIS'}`;
+  artistGrid.innerHTML = matching.map((artist) => `
+    <button class="artist-card" data-artist="${escapeHtml(artist.id)}" aria-label="Abrir perfil de ${escapeHtml(artist.name)}">
+      <span class="artist-art" style="background:${artist.color}">${artist.image ? `<img class="cover-photo" src="${escapeHtml(artist.image)}" alt="Perfil de ${escapeHtml(artist.name)}">` : `<span>${escapeHtml(artist.initial)}</span>`}</span>
+      <span class="artist-name">${escapeHtml(artist.name)}</span>
+      <span class="artist-meta">${escapeHtml(artist.genre)} · ${artist.releases.length} ${artist.releases.length === 1 ? 'lançamento' : 'lançamentos'}</span>
+    </button>`).join('');
+}
+
+function drawReleases(query = '') {
+  const matching = allReleases().filter((release) => {
+    const matchesType = activeFilter === 'todos' || release.type === activeFilter;
+    const matchesSearch = `${release.title} ${release.artist.name} ${release.artist.genre}`.toLowerCase().includes(query);
+    return matchesType && matchesSearch;
+  });
+  releaseGrid.innerHTML = matching.map((release) => `
+    <article class="release-card" data-release="${escapeHtml(release.id)}" tabindex="0" role="button" aria-label="Abrir ${escapeHtml(release.title)}">
+      <div class="cover-art" style="background:${release.color}">${release.image ? `<img class="cover-photo" src="${escapeHtml(release.image)}" alt="Capa de ${escapeHtml(release.title)}">` : `<span class="cover-symbol">${escapeHtml(release.artist.initial)}</span><span class="cover-label">${escapeHtml(release.artist.name)}</span>`}</div>
+      <h3 class="release-title">${escapeHtml(release.title)}</h3>
+      <div class="release-subtitle">${escapeHtml(release.artist.name)}${release.year ? ` · ${escapeHtml(release.year)}` : ''}</div>
+      <span class="type-tag">${release.type === 'album' ? 'Álbum' : 'Single'}</span>
+    </article>`).join('');
+  emptyState.hidden = matching.length > 0;
+}
+
+function refresh() {
+  const query = searchInput.value.trim().toLowerCase();
+  drawArtists(query);
+  drawReleases(query);
+}
+
+function openDialog(dialog) {
+  if (!dialog.open) dialog.showModal();
+}
+
+function showArtist(artistId) {
+  const artist = artists.find((item) => item.id === artistId);
+  if (!artist) return;
+  detailContent.innerHTML = `
+    <div class="detail-head" style="background:${artist.color}">
+      <div class="artist-detail-art">${artist.image ? `<img class="cover-photo" src="${escapeHtml(artist.image)}" alt="Perfil de ${escapeHtml(artist.name)}">` : escapeHtml(artist.initial)}</div>
+      <div><p class="eyebrow">PERFIL DO ARTISTA</p><h2 class="detail-title">${escapeHtml(artist.name)}</h2><p class="detail-subtitle">${escapeHtml(artist.genre)}</p></div>
+    </div>
+    <div class="detail-body"><p class="artist-bio">${escapeHtml(artist.bio)}</p>
+      <h3 class="detail-section-title">Discografia</h3>
+      <ul class="track-list">${artist.releases.map((release) => `<li class="track-row" data-release="${escapeHtml(release.id)}"><span class="track-number">${release.type === 'album' ? 'ÁLBUM' : 'SINGLE'}</span><strong>${escapeHtml(release.title)}</strong><span>${release.tracks.length} ${release.tracks.length === 1 ? 'faixa' : 'faixas'}</span></li>`).join('')}</ul>
+    </div>`;
+  openDialog(detailDialog);
+}
+
+function showRelease(releaseId) {
+  const release = allReleases().find((item) => item.id === releaseId);
+  if (!release) return;
+  detailContent.innerHTML = `
+    <div class="detail-head" style="background:${release.color}">
+      <div class="detail-cover">${release.image ? `<img class="cover-photo" src="${escapeHtml(release.image)}" alt="Capa de ${escapeHtml(release.title)}">` : escapeHtml(release.artist.initial)}</div>
+      <div><p class="eyebrow">${release.type === 'album' ? 'ÁLBUM' : 'SINGLE'}${release.year ? ` · ${escapeHtml(release.year)}` : ''}</p><h2 class="detail-title">${escapeHtml(release.title)}</h2><p class="detail-subtitle">${escapeHtml(release.artist.name)}</p></div>
+    </div>
+    <div class="detail-body"><h3 class="detail-section-title">Faixas e letras</h3>
+      <ul class="track-list">${release.tracks.map((track, index) => `<li class="track-row" data-lyrics="${index}" data-release="${escapeHtml(release.id)}"><span class="track-number">${String(index + 1).padStart(2, '0')}</span><strong>${escapeHtml(track.title)}</strong><span>Ler letra ↗</span></li>`).join('')}</ul>
+    </div>`;
+  openDialog(detailDialog);
+}
+
+function showLyrics(releaseId, trackIndex) {
+  const release = allReleases().find((item) => item.id === releaseId);
+  const track = release?.tracks[trackIndex];
+  if (!release || !track) return;
+  detailContent.innerHTML = `
+    <div class="detail-head" style="background:${release.color}">
+      <div class="detail-cover">${release.image ? `<img class="cover-photo" src="${escapeHtml(release.image)}" alt="Capa de ${escapeHtml(release.title)}">` : '♪'}</div>
+      <div><p class="eyebrow">${escapeHtml(release.artist.name)} · ${escapeHtml(release.title)}</p><h2 class="detail-title">${escapeHtml(track.title)}</h2><p class="detail-subtitle">Letra</p></div>
+    </div>
+    <div class="detail-body"><div class="lyrics">${escapeHtml(track.lyrics)}</div><p class="lyrics-credit">${escapeHtml(release.artist.name)}</p></div>`;
+}
+
+function coverUrl(path) {
+  if (!path) return '';
+  if (path.startsWith('assets/')) return path;
+  return supabaseClient.storage.from('covers').getPublicUrl(path).data.publicUrl;
+}
+
+async function loadCatalog() {
+  if (!supabaseClient) {
+    artists = sampleArtists;
+    refresh();
+    return;
+  }
+  const [artistResult, releaseResult, trackResult] = await Promise.all([
+    supabaseClient.from('artist_profiles').select('*').order('name'),
+    supabaseClient.from('releases').select('*').order('created_at'),
+    supabaseClient.from('tracks').select('*').order('track_number')
+  ]);
+  const error = artistResult.error || releaseResult.error || trackResult.error;
+  if (error) throw error;
+  artists = artistResult.data.map((artist, index) => ({
+    id: artist.id,
+    name: artist.name,
+    genre: artist.genre || '',
+    bio: artist.bio || '',
+    initial: [...artist.name][0]?.toUpperCase() || '?',
+    image: coverUrl(artist.avatar_path),
+    avatarPath: artist.avatar_path,
+    color: palette[index % palette.length],
+    releases: releaseResult.data.filter((release) => release.artist_id === artist.id).map((release) => ({
+      id: release.id,
+      title: release.title,
+      type: release.kind,
+      year: release.release_year,
+      image: coverUrl(release.cover_path),
+      coverPath: release.cover_path,
+      color: palette[(index + 1) % palette.length],
+      tracks: trackResult.data.filter((track) => track.release_id === release.id).map((track) => ({
+        id: track.id,
+        title: track.title,
+        lyrics: track.lyrics,
+        track_number: track.track_number
+      }))
+    }))
+  }));
+  refresh();
+}
+
+function populateManageForms() {
+  const artistOptions = artists.map((artist) => `<option value="${escapeHtml(artist.id)}">${escapeHtml(artist.name)}</option>`).join('');
+  const releaseOptions = allReleases().map((release) => `<option value="${escapeHtml(release.id)}">${escapeHtml(release.artist.name)} — ${escapeHtml(release.title)}</option>`).join('');
+  document.querySelector('#release-artist').innerHTML = artistOptions;
+  document.querySelector('#track-release').innerHTML = releaseOptions;
+  document.querySelector('#manage-artists').innerHTML = artists.map((artist) => `
+    <div class="manage-item"><strong>${escapeHtml(artist.name)}</strong><span>${escapeHtml(artist.genre)}</span><button type="button" data-edit-artist="${escapeHtml(artist.id)}">Editar</button></div>`).join('');
+  document.querySelector('#manage-releases').innerHTML = allReleases().map((release) => `
+    <div class="manage-item"><strong>${escapeHtml(release.title)}</strong><span>${escapeHtml(release.artist.name)} · ${release.type === 'album' ? 'álbum' : 'single'}</span><button type="button" data-edit-release="${escapeHtml(release.id)}">Editar</button></div>`).join('');
+  document.querySelector('#manage-tracks').innerHTML = allReleases().flatMap((release) => release.tracks.map((track) => `
+    <div class="manage-item"><strong>${escapeHtml(track.title)}</strong><span>${escapeHtml(release.title)}</span><button type="button" data-edit-track="${escapeHtml(track.id)}">Editar</button></div>`)).join('');
+}
+
+async function updateAuthUI(user) {
+  currentUser = user || null;
+  currentUserIsEditor = false;
+  if (supabaseClient && currentUser?.email) {
+    const { data } = await supabaseClient.from('editor_users').select('email').eq('email', currentUser.email.toLowerCase()).maybeSingle();
+    currentUserIsEditor = Boolean(data);
+  }
+  document.querySelector('#login-button').hidden = Boolean(currentUser);
+  document.querySelector('#manage-button').hidden = !currentUserIsEditor;
+  document.querySelector('#logout-button').hidden = !currentUser;
+  if (currentUser && !currentUserIsEditor) {
+    showMessage('auth-message', 'Sua conta entrou, mas ainda não foi liberada para editar. Peça ao administrador para aprovar seu e-mail.', true);
+  } else if (currentUserIsEditor) {
+    showMessage('auth-message', `Acesso liberado para ${currentUser.email}.`);
+  }
+}
+
+async function refreshAfterSave() {
+  await loadCatalog();
+  populateManageForms();
+  showMessage('manage-message', 'Salvo! A mudança já está no catálogo compartilhado.');
+}
+
+async function uploadCover(file) {
+  if (!file) return null;
+  if (file.size > 5 * 1024 * 1024) throw new Error('A imagem precisa ter menos de 5 MB.');
+  if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type)) throw new Error('Use uma imagem PNG, JPG ou WebP.');
+  const safeName = file.name.toLowerCase().replace(/[^a-z0-9._-]/g, '-');
+  const filePath = `${Date.now()}-${safeName}`;
+  const { error } = await supabaseClient.storage.from('covers').upload(filePath, file);
+  if (error) throw error;
+  return filePath;
+}
+
+function setFormError(error) {
+  showMessage('manage-message', error.message || 'Não consegui salvar. Confira a conexão e tente novamente.', true);
+}
+
+async function saveArtist(event) {
+  event.preventDefault();
+  if (!currentUserIsEditor) return;
+  try {
+    const id = document.querySelector('#artist-id').value;
+    let avatarPath = document.querySelector('#artist-avatar-path').value || null;
+    const selectedFile = document.querySelector('#artist-avatar').files[0];
+    if (selectedFile) avatarPath = await uploadCover(selectedFile);
+    const record = {
+      name: document.querySelector('#artist-name').value.trim(),
+      genre: document.querySelector('#artist-genre').value.trim(),
+      bio: document.querySelector('#artist-bio').value.trim(),
+      avatar_path: avatarPath
+    };
+    const request = id
+      ? supabaseClient.from('artist_profiles').update(record).eq('id', id)
+      : supabaseClient.from('artist_profiles').insert(record);
+    const { error } = await request;
+    if (error) throw error;
+    event.target.reset();
+    document.querySelector('#artist-id').value = '';
+    document.querySelector('#artist-avatar-path').value = '';
+    await refreshAfterSave();
+  } catch (error) { setFormError(error); }
+}
+
+async function saveRelease(event) {
+  event.preventDefault();
+  if (!currentUserIsEditor) return;
+  try {
+    const id = document.querySelector('#release-id').value;
+    let coverPath = document.querySelector('#release-cover-path').value || null;
+    const selectedFile = document.querySelector('#release-cover').files[0];
+    if (selectedFile) coverPath = await uploadCover(selectedFile);
+    const yearInput = document.querySelector('#release-year').value;
+    const record = {
+      artist_id: document.querySelector('#release-artist').value,
+      title: document.querySelector('#release-title').value.trim(),
+      kind: document.querySelector('#release-kind').value,
+      release_year: yearInput ? Number(yearInput) : null,
+      cover_path: coverPath
+    };
+    const request = id
+      ? supabaseClient.from('releases').update(record).eq('id', id)
+      : supabaseClient.from('releases').insert(record);
+    const { error } = await request;
+    if (error) throw error;
+    event.target.reset();
+    document.querySelector('#release-id').value = '';
+    document.querySelector('#release-cover-path').value = '';
+    await refreshAfterSave();
+  } catch (error) { setFormError(error); }
+}
+
+async function saveTrack(event) {
+  event.preventDefault();
+  if (!currentUserIsEditor) return;
+  const id = document.querySelector('#track-id').value;
+  const releaseId = document.querySelector('#track-release').value;
+  const chosenRelease = allReleases().find((release) => release.id === releaseId);
+  const existingTrack = chosenRelease?.tracks.find((track) => track.id === id);
+  const record = {
+    release_id: releaseId,
+    title: document.querySelector('#track-title').value.trim(),
+    lyrics: document.querySelector('#track-lyrics').value.trim(),
+    track_number: existingTrack?.track_number || (chosenRelease?.tracks.length || 0) + 1
+  };
+  const request = id
+    ? supabaseClient.from('tracks').update(record).eq('id', id)
+    : supabaseClient.from('tracks').insert(record);
+  const { error } = await request;
+  if (error) return setFormError(error);
+  event.target.reset();
+  document.querySelector('#track-id').value = '';
+  await refreshAfterSave();
+}
+
+function editArtist(artistId) {
+  const artist = artists.find((item) => item.id === artistId);
+  if (!artist) return;
+  document.querySelector('#artist-id').value = artist.id;
+  document.querySelector('#artist-avatar-path').value = artist.avatarPath || '';
+  document.querySelector('#artist-avatar').value = '';
+  document.querySelector('#artist-name').value = artist.name;
+  document.querySelector('#artist-genre').value = artist.genre;
+  document.querySelector('#artist-bio').value = artist.bio;
+  document.querySelector('#artist-name').focus();
+}
+
+function editRelease(releaseId) {
+  const release = allReleases().find((item) => item.id === releaseId);
+  if (!release) return;
+  document.querySelector('#release-id').value = release.id;
+  document.querySelector('#release-cover-path').value = release.coverPath || '';
+  document.querySelector('#release-artist').value = release.artist.id;
+  document.querySelector('#release-title').value = release.title;
+  document.querySelector('#release-kind').value = release.type;
+  document.querySelector('#release-year').value = release.year || '';
+  document.querySelector('#release-title').focus();
+}
+
+function editTrack(trackId) {
+  for (const release of allReleases()) {
+    const track = release.tracks.find((item) => item.id === trackId);
+    if (!track) continue;
+    document.querySelector('#track-id').value = track.id;
+    document.querySelector('#track-release').value = release.id;
+    document.querySelector('#track-title').value = track.title;
+    document.querySelector('#track-lyrics').value = track.lyrics;
+    document.querySelector('#track-title').focus();
+    return;
+  }
+}
+
+function setAuthMode(createAccount) {
+  document.querySelector('#login-form').hidden = createAccount;
+  document.querySelector('#signup-form').hidden = !createAccount;
+  document.querySelector('#auth-title').textContent = createAccount ? 'Criar conta' : 'Entrar';
+  document.querySelector('#auth-mode-toggle').textContent = createAccount ? 'Já tenho conta — entrar' : 'Primeira vez? Criar conta';
+  showMessage('auth-message', '');
+}
+
+async function start() {
+  refresh();
+  document.querySelectorAll('.filter').forEach((button) => button.addEventListener('click', () => {
+    activeFilter = button.dataset.filter;
+    document.querySelectorAll('.filter').forEach((item) => item.classList.toggle('is-active', item === button));
+    refresh();
+  }));
+  searchInput.addEventListener('input', refresh);
+  document.addEventListener('click', (event) => {
+    const artistCard = event.target.closest('[data-artist]');
+    if (artistCard) showArtist(artistCard.dataset.artist);
+    const editArtistButton = event.target.closest('[data-edit-artist]');
+    if (editArtistButton) editArtist(editArtistButton.dataset.editArtist);
+    const editReleaseButton = event.target.closest('[data-edit-release]');
+    if (editReleaseButton) editRelease(editReleaseButton.dataset.editRelease);
+    const editTrackButton = event.target.closest('[data-edit-track]');
+    if (editTrackButton) editTrack(editTrackButton.dataset.editTrack);
+    const lyricRow = event.target.closest('[data-lyrics]');
+    if (lyricRow) showLyrics(lyricRow.dataset.release, Number(lyricRow.dataset.lyrics));
+    const releaseCard = event.target.closest('[data-release]');
+    if (releaseCard && !lyricRow) showRelease(releaseCard.dataset.release);
+  });
+  document.addEventListener('keydown', (event) => {
+    if (event.key === '/' && document.activeElement !== searchInput) {
+      event.preventDefault();
+      searchInput.focus();
+    }
+    if (event.key === 'Enter' && event.target.matches('.release-card')) showRelease(event.target.dataset.release);
+  });
+  document.querySelectorAll('.dialog-close').forEach((button) => button.addEventListener('click', () => button.closest('dialog').close()));
+  document.querySelectorAll('dialog').forEach((dialog) => dialog.addEventListener('click', (event) => {
+    if (event.target === dialog) dialog.close();
+  }));
+
+  document.querySelector('#login-button').addEventListener('click', () => {
+    if (!supabaseClient) {
+      const message = hasSupabaseConfig
+        ? 'O banco está pronto. O login será ativado quando o site estiver em um endereço web; esta prévia está aberta como arquivo local.'
+        : 'Ainda falta configurar o banco compartilhado. Vamos fazer isso nesta etapa.';
+      showMessage('auth-message', message, true);
+    }
+    openDialog(authDialog);
+  });
+  document.querySelector('#manage-button').addEventListener('click', () => {
+    populateManageForms();
+    showMessage('manage-message', '');
+    openDialog(manageDialog);
+  });
+  document.querySelector('#logout-button').addEventListener('click', async () => {
+    await supabaseClient?.auth.signOut({ scope: 'local' });
+    await updateAuthUI(null);
+  });
+  document.querySelector('#login-form').addEventListener('submit', async (event) => {
+    event.preventDefault();
+    if (!supabaseClient) {
+      const message = hasSupabaseConfig
+        ? 'Abra o site por um endereço web para usar o banco. Esta prévia local não permite login compartilhado.'
+        : 'Antes do login, crie o projeto Supabase e preencha URL e chave pública no arquivo config.js.';
+      showMessage('auth-message', message, true);
+      return;
+    }
+    const { data, error } = await supabaseClient.auth.signInWithPassword({
+      email: document.querySelector('#login-email').value.trim(),
+      password: document.querySelector('#login-password').value
+    });
+    if (error) return showMessage('auth-message', 'Não consegui entrar. Confira e-mail e senha.', true);
+    await updateAuthUI(data.user);
+    if (currentUserIsEditor) authDialog.close();
+  });
+  document.querySelector('#auth-mode-toggle').addEventListener('click', () => {
+    setAuthMode(document.querySelector('#signup-form').hidden);
+  });
+  document.querySelector('#signup-form').addEventListener('submit', async (event) => {
+    event.preventDefault();
+    if (!supabaseClient) {
+      const message = hasSupabaseConfig
+        ? 'Abra o site por um endereço web para criar contas. Esta prévia local não permite login compartilhado.'
+        : 'Antes de criar contas, configure o banco no arquivo config.js.';
+      showMessage('auth-message', message, true);
+      return;
+    }
+    const email = document.querySelector('#signup-email').value.trim().toLowerCase();
+    const password = document.querySelector('#signup-password').value;
+    const options = window.location.protocol === 'http:' || window.location.protocol === 'https:'
+      ? { emailRedirectTo: window.location.href.split('#')[0] }
+      : {};
+    const { data, error } = await supabaseClient.auth.signUp({ email, password, options });
+    if (error) return showMessage('auth-message', 'Não consegui criar a conta. Confira o e-mail e a senha.', true);
+    if (data.session) {
+      await updateAuthUI(data.user);
+      if (currentUserIsEditor) authDialog.close();
+    } else {
+      showMessage('auth-message', 'Conta criada. Confirme o e-mail; depois entre aqui com a senha que escolheu.');
+    }
+  });
+  document.querySelector('#artist-form').addEventListener('submit', saveArtist);
+  document.querySelector('#release-form').addEventListener('submit', saveRelease);
+  document.querySelector('#track-form').addEventListener('submit', saveTrack);
+
+  if (supabaseClient) {
+    try {
+      await loadCatalog();
+      const { data: { session } } = await supabaseClient.auth.getSession();
+      await updateAuthUI(session?.user || null);
+      supabaseClient.auth.onAuthStateChange((_event, session) => {
+        setTimeout(() => updateAuthUI(session?.user || null), 0);
+      });
+    } catch (error) {
+      artists = [];
+      refresh();
+      showMessage('empty-state', 'Não consegui acessar o banco. Confira a configuração do Supabase.', true);
+      emptyState.hidden = false;
+    }
+  } else {
+    showMessage('empty-state', 'Modo de demonstração: o conteúdo ainda está salvo nos arquivos do site.', false);
+  }
+}
+
+start();
