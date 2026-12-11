@@ -115,6 +115,8 @@ const artistGrid = document.querySelector('#artist-grid');
 const releaseGrid = document.querySelector('#release-grid');
 const searchInput = document.querySelector('#search');
 const emptyState = document.querySelector('#empty-state');
+const songSearchSection = document.querySelector('#song-search-section');
+const songSearchResults = document.querySelector('#song-search-results');
 const detailDialog = document.querySelector('#detail-dialog');
 const authDialog = document.querySelector('#auth-dialog');
 const manageDialog = document.querySelector('#manage-dialog');
@@ -171,8 +173,46 @@ function showActionToast(title, message, kind = 'success') {
   actionToastTimer = setTimeout(hideActionToast, 5000);
 }
 
+function normalizeSearch(value = '') {
+  return String(value).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+}
+
+function matchingTracks(query) {
+  if (!query) return [];
+  const normalizedQuery = normalizeSearch(query);
+  return allReleases().flatMap((release) => release.tracks.map((track, trackIndex) => {
+    const lyricLines = String(track.lyrics || '').split(/\r?\n/);
+    const text = [track.title, track.credits, track.details, ...lyricLines].filter(Boolean).join(' ');
+    if (!normalizeSearch(text).includes(normalizedQuery)) return null;
+    const matchingLine = lyricLines.find((line) => normalizeSearch(line).includes(normalizedQuery));
+    const snippet = matchingLine || lyricLines.find((line) => line.trim()) || 'Abrir para ler a letra completa.';
+    return { release, track, trackIndex, snippet: snippet.length > 150 ? `${snippet.slice(0, 147)}…` : snippet };
+  }).filter(Boolean));
+}
+
+function drawSongSearchResults(query = '') {
+  const section = document.querySelector('#song-search-section');
+  if (!query) {
+    section.hidden = true;
+    songSearchResults.innerHTML = '';
+    return 0;
+  }
+  const matching = matchingTracks(query);
+  section.hidden = false;
+  document.querySelector('#search-results-count').textContent = `${matching.length} ${matching.length === 1 ? 'MÚSICA' : 'MÚSICAS'}`;
+  songSearchResults.innerHTML = matching.map(({ release, track, trackIndex, snippet }) => `
+    <button class="search-result" type="button" data-search-track="${escapeHtml(release.id)}" data-search-track-index="${trackIndex}">
+      <span class="search-result-cover" style="background:${release.color}">${release.image ? `<img src="${escapeHtml(release.image)}" alt="">` : '♪'}</span>
+      <span class="search-result-copy"><strong>${escapeHtml(track.title)}</strong><span>${escapeHtml(release.artist.name)} · ${escapeHtml(release.title)}</span><span class="search-result-snippet">${escapeHtml(snippet)}</span></span>
+      <span class="search-result-arrow" aria-hidden="true">↗</span>
+    </button>`).join('');
+  document.querySelector('#song-search-empty').hidden = matching.length > 0;
+  return matching.length;
+}
+
 function drawArtists(query = '') {
-  const matching = artists.filter((artist) => `${artist.name} ${artist.genre}`.toLowerCase().includes(query));
+  const normalizedQuery = normalizeSearch(query);
+  const matching = artists.filter((artist) => normalizeSearch(`${artist.name} ${artist.genre}`).includes(normalizedQuery));
   document.querySelector('#artist-count').textContent = `${matching.length} ${matching.length === 1 ? 'PERFIL' : 'PERFIS'}`;
   artistGrid.innerHTML = matching.map((artist) => `
     <button class="artist-card" data-artist="${escapeHtml(artist.id)}" aria-label="Abrir perfil de ${escapeHtml(artist.name)}">
@@ -183,13 +223,14 @@ function drawArtists(query = '') {
 }
 
 function drawReleases(query = '') {
+  const normalizedQuery = normalizeSearch(query);
   const matching = allReleases().filter((release) => {
     const matchesType = activeFilter === 'todos' || release.type === activeFilter;
-    const matchesSearch = `${release.title} ${release.artist.name} ${release.artist.genre}`.toLowerCase().includes(query);
+    const matchesSearch = normalizeSearch(`${release.title} ${release.artist.name} ${release.artist.genre}`).includes(normalizedQuery);
     return matchesType && matchesSearch;
   });
   releaseGrid.innerHTML = matching.map(releaseCardMarkup).join('');
-  emptyState.hidden = matching.length > 0;
+  emptyState.hidden = matching.length > 0 || matchingTracks(query).length > 0;
 }
 
 function drawFavorites() {
@@ -230,7 +271,8 @@ function releaseCardMarkup(release) {
 }
 
 function refresh() {
-  const query = searchInput.value.trim().toLowerCase();
+  const query = searchInput.value.trim();
+  drawSongSearchResults(query);
   drawArtists(query);
   drawReleases(query);
   drawFavorites();
@@ -826,6 +868,11 @@ async function start() {
   }));
   searchInput.addEventListener('input', refresh);
   document.addEventListener('click', (event) => {
+    const searchTrackButton = event.target.closest('[data-search-track]');
+    if (searchTrackButton) {
+      showLyrics(searchTrackButton.dataset.searchTrack, Number(searchTrackButton.dataset.searchTrackIndex));
+      return;
+    }
     const favoriteToggle = event.target.closest('[data-toggle-favorite]');
     if (favoriteToggle) {
       toggleFavorite(favoriteToggle.dataset.toggleFavorite);
