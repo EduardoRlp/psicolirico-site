@@ -195,6 +195,94 @@ insert into public.artist_profiles (id, name, genre, bio)
 values ('00000000-0000-0000-0000-000000000001', 'Roleplay', 'Rap independente', 'Artista independente com raízes no rap.')
 on conflict (id) do nothing;
 
+-- Contas de colaboradores pertencem a um perfil de artista cada.
+create table if not exists public.artist_accounts (
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  artist_id uuid not null references public.artist_profiles(id) on delete cascade,
+  created_at timestamptz not null default now()
+);
+
+alter table public.artist_accounts enable row level security;
+drop policy if exists "users can view their artist account" on public.artist_accounts;
+create policy "users can view their artist account"
+  on public.artist_accounts for select to authenticated
+  using (
+    user_id = (select auth.uid())
+    or lower(coalesce((select auth.jwt() ->> 'email'), '')) = 'eduardo.barbulio25@gmail.com'
+  );
+drop policy if exists "only admin can assign artist accounts" on public.artist_accounts;
+create policy "only admin can assign artist accounts"
+  on public.artist_accounts for all to authenticated
+  using (lower(coalesce((select auth.jwt() ->> 'email'), '')) = 'eduardo.barbulio25@gmail.com')
+  with check (lower(coalesce((select auth.jwt() ->> 'email'), '')) = 'eduardo.barbulio25@gmail.com');
+grant select, insert, update, delete on public.artist_accounts to authenticated;
+
+insert into public.artist_accounts (user_id, artist_id)
+select account.id, artist.id
+from auth.users as account
+cross join public.artist_profiles as artist
+where lower(account.email) = 'eduardo.barbulio25@gmail.com'
+  and artist.name = 'Roleplay'
+on conflict (user_id) do nothing;
+
+create or replace function public.current_artist_id()
+returns uuid
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select artist_id from public.artist_accounts where user_id = (select auth.uid()) limit 1;
+$$;
+revoke all on function public.current_artist_id() from public, anon;
+grant execute on function public.current_artist_id() to authenticated;
+
+create table if not exists public.artist_posts (
+  id uuid primary key default gen_random_uuid(),
+  artist_id uuid not null references public.artist_profiles(id) on delete cascade,
+  author_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  title text not null check (length(trim(title)) between 1 and 100),
+  body text not null check (length(trim(body)) between 1 and 3000),
+  created_at timestamptz not null default now()
+);
+create index if not exists artist_posts_feed_idx on public.artist_posts (artist_id, created_at desc);
+
+alter table public.artist_posts enable row level security;
+drop policy if exists "anyone can read artist posts" on public.artist_posts;
+create policy "anyone can read artist posts"
+  on public.artist_posts for select to anon, authenticated using (true);
+drop policy if exists "artist accounts can publish to their feed" on public.artist_posts;
+create policy "artist accounts can publish to their feed"
+  on public.artist_posts for insert to authenticated
+  with check (
+    public.is_editor()
+    and author_id = (select auth.uid())
+    and artist_id = (select public.current_artist_id())
+  );
+drop policy if exists "authors can update their own artist posts" on public.artist_posts;
+create policy "authors can update their own artist posts"
+  on public.artist_posts for update to authenticated
+  using (
+    public.is_editor()
+    and author_id = (select auth.uid())
+    and artist_id = (select public.current_artist_id())
+  )
+  with check (
+    public.is_editor()
+    and author_id = (select auth.uid())
+    and artist_id = (select public.current_artist_id())
+  );
+drop policy if exists "authors can delete their own artist posts" on public.artist_posts;
+create policy "authors can delete their own artist posts"
+  on public.artist_posts for delete to authenticated
+  using (
+    public.is_editor()
+    and author_id = (select auth.uid())
+    and artist_id = (select public.current_artist_id())
+  );
+grant select on public.artist_posts to anon, authenticated;
+grant insert, update, delete on public.artist_posts to authenticated;
+
 insert into public.releases (id, artist_id, title, kind, cover_path)
 values ('00000000-0000-0000-0000-000000000002', '00000000-0000-0000-0000-000000000001', 'Fique Meio Acordado', 'single', 'assets/fique-meio-acordado.png')
 on conflict (id) do nothing;
