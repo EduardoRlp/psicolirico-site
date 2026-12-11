@@ -225,3 +225,44 @@ body { background: #101015; color: var(--ink); }
   .form-panel { padding: 24px 18px; }
   .editor-form { grid-template-columns: 1fr; }
 }
+
+/* Página de artista, com uma identidade própria do PsicoLírico. */
+body.artist-view .welcome,
+body.artist-view #artistas,
+body.artist-view #lancamentos,
+body.artist-view .footer { display: none; }
+.artist-page { min-height: calc(100vh - 80px); padding: 28px 0 76px; }
+.artist-back { margin: 0 0 18px; padding: 8px 0; border: 0; background: transparent; color: #b8b2c0; font-size: 12px; cursor: pointer; }
+.artist-back:hover { color: #ffad8a; }
+.artist-profile-hero { min-height: 330px; padding: 48px; display: grid; grid-template-columns: 220px minmax(0, 1fr); align-items: end; gap: 34px; position: relative; isolation: isolate; overflow: hidden; border: 1px solid #393340; border-radius: 9px; background: linear-gradient(90deg, #15131a30, #15131aab), var(--artist-color); }
+.artist-profile-image { width: 220px; aspect-ratio: 1; display: grid; place-items: center; position: relative; z-index: 1; overflow: hidden; border: 1px solid #ffffff35; border-radius: 50%; background: #ffffff12; box-shadow: 0 16px 44px #05040870; }
+.artist-profile-image > span { color: #fff; font: 600 94px var(--serif); }
+.artist-profile-copy { max-width: 650px; position: relative; z-index: 1; }
+.artist-profile-copy .eyebrow { color: #ffd1bd; }
+.artist-profile-type { margin: 0 0 5px; color: #eee8f0; font-size: 12px; font-weight: 600; }
+.artist-profile-copy h1 { margin: 0 0 8px; font-size: clamp(44px, 7vw, 78px); }
+.artist-profile-genre { margin: 0 0 14px; color: #ffd0bd; font-size: 13px; }
+.artist-profile-bio { max-width: 540px; margin: 0; color: #e0d9e4; font-size: 13px; line-height: 1.65; }
+.artist-profile-orbit { width: 450px; aspect-ratio: 1; position: absolute; z-index: -1; right: -80px; top: -210px; border: 1px solid #ffffff28; border-radius: 50%; box-shadow: 0 0 0 35px #ffffff08, 0 0 0 76px #ffffff08; }
+.artist-discography { padding-top: 42px; }
+.artist-discography-title { margin-bottom: 10px; }
+.artist-discography-heading { display: flex; align-items: end; justify-content: space-between; gap: 16px; margin-bottom: 18px; }
+.artist-discography-heading h3 { margin: 0; color: #f1eff5; font: 600 23px var(--serif); }
+.artist-discography-heading span { color: #9b95a2; font: 10px var(--mono); }
+.artist-discography-section { padding-top: 28px; }
+.artist-release-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.artist-empty { padding: 24px 0; color: #aaa4b0; font-size: 13px; }
+
+@media (max-width: 760px) {
+  .artist-page { padding: 18px 0 54px; }
+  .artist-profile-hero { min-height: auto; padding: 27px 22px; grid-template-columns: 84px minmax(0, 1fr); align-items: center; gap: 17px; }
+  .artist-profile-image { width: 84px; }
+  .artist-profile-image > span { font-size: 38px; }
+  .artist-profile-copy h1 { font-size: clamp(34px, 9vw, 48px); overflow-wrap: anywhere; }
+  .artist-profile-type { font-size: 10px; }
+  .artist-profile-genre { font-size: 11px; }
+  .artist-profile-bio { font-size: 12px; }
+  .artist-profile-orbit { width: 260px; right: -100px; top: -90px; }
+  .artist-discography { padding-top: 32px; }
+  .artist-release-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

@@ -72,6 +72,8 @@
         <p class="empty-state" id="empty-state" hidden>Nada encontrado. Tente outra busca.</p>
       </section>
 
+      <section class="artist-page" id="artist-page" hidden></section>
+
       <footer class="footer">
         <a class="brand brand-footer" href="#inicio"><span class="brand-mark">P</span><span>PsicoLírico</span></a>
         <span>Artista independente com raízes no rap.</span>
@@ -89,7 +91,7 @@
       <div class="form-panel">
         <p class="eyebrow">ÁREA DE COLABORAÇÃO</p>
         <h2 id="auth-title">Entrar</h2>
-        <p class="form-help">Crie uma conta com o e-mail que o administrador aprovou para colaborar.</p>
+        <p class="form-help">Use o e-mail aprovado para colaborar. A senha é criada aqui no PsicoLírico; não é a senha da sua conta Google.</p>
         <form id="login-form" class="editor-form">
           <label>E-mail<input id="login-email" type="email" autocomplete="username" required /></label>
           <label>Senha<input id="login-password" type="password" autocomplete="current-password" required /></label>
@@ -100,6 +102,11 @@
           <label>Crie uma senha<input id="signup-password" type="password" autocomplete="new-password" minlength="8" required /></label>
           <button class="button button-light" type="submit">Criar conta <span>↗</span></button>
         </form>
+        <button class="auth-toggle" id="forgot-password-button" type="button">Esqueci minha senha</button>
+        <form id="new-password-form" class="editor-form" hidden>
+          <label>Nova senha<input id="new-password" type="password" autocomplete="new-password" minlength="8" required /></label>
+          <button class="button button-light" type="submit">Salvar nova senha <span>↗</span></button>
+        </form>
         <button class="auth-toggle" id="auth-mode-toggle" type="button">Primeira vez? Criar conta</button>
         <p class="form-message" id="auth-message" role="status"></p>
       </div>
@@ -109,7 +116,7 @@
       <div class="form-panel">
         <p class="eyebrow">CATÁLOGO</p>
         <h2>Gerenciar conteúdo</h2>
-        <p class="form-help">Adicione artistas, lançamentos e letras. Os dados serão compartilhados depois que conectarmos o banco online.</p>
+        <p class="form-help">Adicione artistas, lançamentos e letras. As alterações aparecem no catálogo para todos que visitarem o site.</p>
         <p class="form-message" id="manage-message" role="status"></p>
         <section class="editor-section">
           <h3>Artista</h3>

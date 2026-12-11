@@ -112,6 +112,7 @@ const detailDialog = document.querySelector('#detail-dialog');
 const authDialog = document.querySelector('#auth-dialog');
 const manageDialog = document.querySelector('#manage-dialog');
 const detailContent = document.querySelector('#detail-content');
+const artistPage = document.querySelector('#artist-page');
 
 function escapeHtml(value = '') {
   return String(value).replace(/[&<>"']/g, (character) => ({
@@ -146,14 +147,18 @@ function drawReleases(query = '') {
     const matchesSearch = `${release.title} ${release.artist.name} ${release.artist.genre}`.toLowerCase().includes(query);
     return matchesType && matchesSearch;
   });
-  releaseGrid.innerHTML = matching.map((release) => `
+  releaseGrid.innerHTML = matching.map(releaseCardMarkup).join('');
+  emptyState.hidden = matching.length > 0;
+}
+
+function releaseCardMarkup(release) {
+  return `
     <article class="release-card" data-release="${escapeHtml(release.id)}" tabindex="0" role="button" aria-label="Abrir ${escapeHtml(release.title)}">
       <div class="cover-art" style="background:${release.color}">${release.image ? `<img class="cover-photo" src="${escapeHtml(release.image)}" alt="Capa de ${escapeHtml(release.title)}">` : `<span class="cover-symbol">${escapeHtml(release.artist.initial)}</span><span class="cover-label">${escapeHtml(release.artist.name)}</span>`}</div>
       <h3 class="release-title">${escapeHtml(release.title)}</h3>
       <div class="release-subtitle">${escapeHtml(release.artist.name)}${release.year ? ` · ${escapeHtml(release.year)}` : ''}</div>
       <span class="type-tag">${release.type === 'album' ? 'Álbum' : 'Single'}</span>
-    </article>`).join('');
-  emptyState.hidden = matching.length > 0;
+    </article>`;
 }
 
 function refresh() {
@@ -166,19 +171,51 @@ function openDialog(dialog) {
   if (!dialog.open) dialog.showModal();
 }
 
-function showArtist(artistId) {
+function showArtist(artistId, updateAddress = true) {
   const artist = artists.find((item) => item.id === artistId);
   if (!artist) return;
-  detailContent.innerHTML = `
-    <div class="detail-head" style="background:${artist.color}">
-      <div class="artist-detail-art">${artist.image ? `<img class="cover-photo" src="${escapeHtml(artist.image)}" alt="Perfil de ${escapeHtml(artist.name)}">` : escapeHtml(artist.initial)}</div>
-      <div><p class="eyebrow">PERFIL DO ARTISTA</p><h2 class="detail-title">${escapeHtml(artist.name)}</h2><p class="detail-subtitle">${escapeHtml(artist.genre)}</p></div>
-    </div>
-    <div class="detail-body"><p class="artist-bio">${escapeHtml(artist.bio)}</p>
-      <h3 class="detail-section-title">Discografia</h3>
-      <ul class="track-list">${artist.releases.map((release) => `<li class="track-row" data-release="${escapeHtml(release.id)}"><span class="track-number">${release.type === 'album' ? 'ÁLBUM' : 'SINGLE'}</span><strong>${escapeHtml(release.title)}</strong><span>${release.tracks.length} ${release.tracks.length === 1 ? 'faixa' : 'faixas'}</span></li>`).join('')}</ul>
+  const albums = artist.releases.filter((release) => release.type === 'album');
+  const singles = artist.releases.filter((release) => release.type !== 'album');
+  const profileImage = artist.image
+    ? `<img class="cover-photo" src="${escapeHtml(artist.image)}" alt="Foto de ${escapeHtml(artist.name)}">`
+    : `<span>${escapeHtml(artist.initial)}</span>`;
+  const releasesSection = (title, items) => items.length ? `
+    <section class="artist-discography-section">
+      <div class="artist-discography-heading"><h3>${title}</h3><span>${items.length} ${items.length === 1 ? 'lançamento' : 'lançamentos'}</span></div>
+      <div class="release-grid artist-release-grid">${items.map((release) => releaseCardMarkup({ ...release, artist })).join('')}</div>
+    </section>` : '';
+  artistPage.innerHTML = `
+    <button class="artist-back" type="button" data-home>← Voltar ao início</button>
+    <header class="artist-profile-hero" style="--artist-color:${artist.color}">
+      <div class="artist-profile-image">${profileImage}</div>
+      <div class="artist-profile-copy"><p class="eyebrow">PERFIL DO ARTISTA</p><p class="artist-profile-type">Artista independente</p><h1>${escapeHtml(artist.name)}</h1><p class="artist-profile-genre">${escapeHtml(artist.genre)}</p><p class="artist-profile-bio">${escapeHtml(artist.bio)}</p></div>
+      <span class="artist-profile-orbit" aria-hidden="true"></span>
+    </header>
+    <div class="artist-discography"><div class="artist-discography-heading artist-discography-title"><div><p class="eyebrow">LANÇAMENTOS</p><h2>Discografia</h2></div></div>
+      ${releasesSection('Álbuns', albums)}${releasesSection('Singles', singles)}
+      ${artist.releases.length ? '' : '<p class="artist-empty">Este artista ainda não tem lançamentos cadastrados.</p>'}
     </div>`;
-  openDialog(detailDialog);
+  artistPage.hidden = false;
+  document.body.classList.add('artist-view');
+  artistPage.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  if (updateAddress) {
+    const artistHash = `#artista/${encodeURIComponent(artist.id)}`;
+    if (window.location.hash !== artistHash) window.location.hash = artistHash;
+  }
+}
+
+function showHomePage() {
+  artistPage.hidden = true;
+  document.body.classList.remove('artist-view');
+}
+
+function syncPageWithAddress() {
+  const match = window.location.hash.match(/^#artista\/(.+)$/);
+  if (match) {
+    showArtist(decodeURIComponent(match[1]), false);
+  } else {
+    showHomePage();
+  }
 }
 
 function showRelease(releaseId) {
@@ -422,9 +459,66 @@ function editTrack(trackId) {
 function setAuthMode(createAccount) {
   document.querySelector('#login-form').hidden = createAccount;
   document.querySelector('#signup-form').hidden = !createAccount;
+  document.querySelector('#new-password-form').hidden = true;
+  document.querySelector('#forgot-password-button').hidden = createAccount;
+  document.querySelector('#auth-mode-toggle').hidden = false;
   document.querySelector('#auth-title').textContent = createAccount ? 'Criar conta' : 'Entrar';
   document.querySelector('#auth-mode-toggle').textContent = createAccount ? 'Já tenho conta — entrar' : 'Primeira vez? Criar conta';
   showMessage('auth-message', '');
+}
+
+function showPasswordRecoveryForm() {
+  document.querySelector('#login-form').hidden = true;
+  document.querySelector('#signup-form').hidden = true;
+  document.querySelector('#new-password-form').hidden = false;
+  document.querySelector('#forgot-password-button').hidden = true;
+  document.querySelector('#auth-mode-toggle').hidden = true;
+  document.querySelector('#auth-title').textContent = 'Criar nova senha';
+  showMessage('auth-message', 'Digite uma senha nova com pelo menos 8 caracteres.');
+  openDialog(authDialog);
+  document.querySelector('#new-password').focus();
+}
+
+function explainAuthError(error, action) {
+  const message = String(error?.message || '').toLowerCase();
+  if (message.includes('email not confirmed')) return 'Seu e-mail ainda não foi confirmado. Procure a mensagem do PsicoLírico na caixa de entrada e no spam.';
+  if (message.includes('invalid login credentials')) return 'E-mail ou senha não conferem. Se não lembra a senha, use “Esqueci minha senha”; se nunca criou uma conta, escolha “Primeira vez? Criar conta”.';
+  if (message.includes('already registered') || message.includes('already exists') || message.includes('user_already_exists')) return 'Já existe uma conta com esse e-mail. Use “Esqueci minha senha” para criar uma senha nova.';
+  if (message.includes('redirect_to') || message.includes('redirect url')) return 'O endereço do site ainda não foi liberado nos redirecionamentos de autenticação do Supabase. Peça ajuda para ajustar essa configuração.';
+  if (message.includes('password') && (message.includes('least') || message.includes('short'))) return 'A senha precisa ter pelo menos 8 caracteres.';
+  if (message.includes('rate limit') || message.includes('too many requests')) return 'Foram feitas muitas tentativas seguidas. Aguarde alguns minutos e tente de novo.';
+  return action === 'signup'
+    ? 'Não consegui criar a conta. Confira o e-mail e tente uma senha com pelo menos 8 caracteres.'
+    : 'Não consegui entrar. Confira o e-mail e a senha, ou use “Esqueci minha senha”.';
+}
+
+async function requestPasswordReset() {
+  if (!supabaseClient) {
+    showMessage('auth-message', 'Abra o site pelo endereço publicado para recuperar a senha.', true);
+    return;
+  }
+  const email = document.querySelector('#login-email').value.trim().toLowerCase();
+  if (!email) {
+    showMessage('auth-message', 'Digite seu e-mail no campo acima e clique em “Esqueci minha senha”.', true);
+    document.querySelector('#login-email').focus();
+    return;
+  }
+  const redirectTo = `${window.location.origin}${window.location.pathname}`;
+  const { error } = await supabaseClient.auth.resetPasswordForEmail(email, { redirectTo });
+  if (error) return showMessage('auth-message', explainAuthError(error, 'reset'), true);
+  showMessage('auth-message', 'Se houver uma conta para esse e-mail, enviaremos um link para redefinir a senha. Confira também o spam.');
+}
+
+async function saveNewPassword(event) {
+  event.preventDefault();
+  const password = document.querySelector('#new-password').value;
+  const { error } = await supabaseClient.auth.updateUser({ password });
+  if (error) return showMessage('auth-message', explainAuthError(error, 'reset'), true);
+  await supabaseClient.auth.signOut({ scope: 'local' });
+  await updateAuthUI(null);
+  document.querySelector('#new-password').value = '';
+  setAuthMode(false);
+  showMessage('auth-message', 'Senha alterada. Agora entre com seu e-mail e a nova senha.');
 }
 
 async function start() {
@@ -436,6 +530,10 @@ async function start() {
   }));
   searchInput.addEventListener('input', refresh);
   document.addEventListener('click', (event) => {
+    if (event.target.closest('[data-home]')) {
+      window.location.hash = '#inicio';
+      return;
+    }
     const artistCard = event.target.closest('[data-artist]');
     if (artistCard) showArtist(artistCard.dataset.artist);
     const editArtistButton = event.target.closest('[data-edit-artist]');
@@ -456,6 +554,7 @@ async function start() {
     }
     if (event.key === 'Enter' && event.target.matches('.release-card')) showRelease(event.target.dataset.release);
   });
+  window.addEventListener('hashchange', syncPageWithAddress);
   document.querySelectorAll('.dialog-close').forEach((button) => button.addEventListener('click', () => button.closest('dialog').close()));
   document.querySelectorAll('dialog').forEach((dialog) => dialog.addEventListener('click', (event) => {
     if (event.target === dialog) dialog.close();
@@ -470,6 +569,8 @@ async function start() {
     }
     openDialog(authDialog);
   });
+  document.querySelector('#forgot-password-button').addEventListener('click', requestPasswordReset);
+  document.querySelector('#new-password-form').addEventListener('submit', saveNewPassword);
   document.querySelector('#manage-button').addEventListener('click', () => {
     populateManageForms();
     showMessage('manage-message', '');
@@ -492,7 +593,7 @@ async function start() {
       email: document.querySelector('#login-email').value.trim(),
       password: document.querySelector('#login-password').value
     });
-    if (error) return showMessage('auth-message', 'Não consegui entrar. Confira e-mail e senha.', true);
+    if (error) return showMessage('auth-message', explainAuthError(error, 'login'), true);
     await updateAuthUI(data.user);
     if (currentUserIsEditor) authDialog.close();
   });
@@ -514,7 +615,7 @@ async function start() {
       ? { emailRedirectTo: window.location.href.split('#')[0] }
       : {};
     const { data, error } = await supabaseClient.auth.signUp({ email, password, options });
-    if (error) return showMessage('auth-message', 'Não consegui criar a conta. Confira o e-mail e a senha.', true);
+    if (error) return showMessage('auth-message', explainAuthError(error, 'signup'), true);
     if (data.session) {
       await updateAuthUI(data.user);
       if (currentUserIsEditor) authDialog.close();
@@ -528,12 +629,16 @@ async function start() {
 
   if (supabaseClient) {
     try {
+      supabaseClient.auth.onAuthStateChange((event, session) => {
+        setTimeout(() => {
+          if (event === 'PASSWORD_RECOVERY') showPasswordRecoveryForm();
+          updateAuthUI(session?.user || null);
+        }, 0);
+      });
       await loadCatalog();
       const { data: { session } } = await supabaseClient.auth.getSession();
       await updateAuthUI(session?.user || null);
-      supabaseClient.auth.onAuthStateChange((_event, session) => {
-        setTimeout(() => updateAuthUI(session?.user || null), 0);
-      });
+      if (window.location.hash.includes('type=recovery')) showPasswordRecoveryForm();
     } catch (error) {
       artists = [];
       refresh();
@@ -543,6 +648,7 @@ async function start() {
   } else {
     showMessage('empty-state', 'Modo de demonstração: o conteúdo ainda está salvo nos arquivos do site.', false);
   }
+  syncPageWithAddress();
 }
 
 start();
