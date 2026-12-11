@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="description" content="Um cantinho para encontrar letras, artistas, álbuns e singles." />
     <title>PsicoLírico — letras e artistas</title>
-    <link rel="stylesheet" href="style.css?v=psicolirico-20261211-dates-favorites" />
+    <link rel="stylesheet" href="style.css?v=psicolirico-20261211-lyrics-search" />
   </head>
   <body>
     <header class="topbar">
@@ -14,7 +14,7 @@
       </a>
       <label class="search-box">
         <span aria-hidden="true">⌕</span>
-        <input id="search" type="search" placeholder="Buscar artista ou música" autocomplete="off" />
+        <input id="search" type="search" placeholder="Buscar artista, música ou trecho da letra" autocomplete="off" />
         <kbd>/</kbd>
       </label>
       <a class="top-link" href="#artistas">Explorar</a>
@@ -72,6 +72,12 @@
         </div>
         <div class="release-grid" id="release-grid"></div>
         <p class="empty-state" id="empty-state" hidden>Nada encontrado. Tente outra busca.</p>
+      </section>
+
+      <section class="section song-search-section" id="song-search-section" hidden>
+        <div class="section-heading"><div><p class="eyebrow">DENTRO DAS LETRAS</p><h2>Músicas encontradas</h2></div><span class="section-note" id="search-results-count"></span></div>
+        <div class="search-results" id="song-search-results"></div>
+        <p class="empty-state" id="song-search-empty" hidden>Nenhuma letra corresponde a essa busca.</p>
       </section>
 
       <section class="section favorites-section" id="favoritas">
@@ -222,6 +228,6 @@
     </div>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="config.js"></script>
-        <script src="script.js?v=psicolirico-20261211-dates-favorites"></script>
+    <script src="script.js?v=psicolirico-20261211-lyrics-search"></script>
   </body>
 </html>
