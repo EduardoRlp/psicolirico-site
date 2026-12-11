@@ -104,6 +104,8 @@ let activeFilter = 'todos';
 let currentUser = null;
 let currentUserIsEditor = false;
 let currentUserCanDeleteArtists = false;
+let previewFileReference = null;
+let previewImageUrl = '';
 
 const artistGrid = document.querySelector('#artist-grid');
 const releaseGrid = document.querySelector('#release-grid');
@@ -323,6 +325,45 @@ function updatePostLyricsFields() {
   existingSelect.required = mode === 'existing' && Boolean(existingOptions);
   existingSelect.disabled = !existingOptions;
   existingSelect.innerHTML = existingOptions || '<option value="">Este artista ainda não tem lançamentos</option>';
+  renderLyricsPreview();
+}
+
+function renderLyricsPreview() {
+  const mode = document.querySelector('#lyrics-mode').value;
+  const artist = artists.find((item) => item.id === document.querySelector('#lyrics-artist').value);
+  const songTitle = document.querySelector('#lyrics-title').value.trim();
+  const selectedFile = document.querySelector('#lyrics-cover').files[0] || null;
+  if (selectedFile !== previewFileReference) {
+    if (previewImageUrl) URL.revokeObjectURL(previewImageUrl);
+    previewFileReference = selectedFile;
+    previewImageUrl = selectedFile ? URL.createObjectURL(selectedFile) : '';
+  }
+
+  const release = mode === 'existing'
+    ? artist?.releases.find((item) => item.id === document.querySelector('#lyrics-existing-release').value)
+    : null;
+  const releaseTitle = mode === 'existing'
+    ? release?.title || 'Escolha um lançamento'
+    : mode === 'album'
+      ? document.querySelector('#lyrics-album-title').value.trim() || 'Nome do álbum'
+      : songTitle || 'Nome do single';
+  const releaseType = mode === 'existing'
+    ? (release?.type === 'album' ? 'ÁLBUM' : 'SINGLE')
+    : mode === 'album' ? 'ÁLBUM NOVO' : 'SINGLE NOVO';
+  const year = mode === 'existing' ? release?.year : document.querySelector('#lyrics-year').value;
+  const previewType = document.querySelector('#lyrics-preview-type');
+  previewType.textContent = year ? `${releaseType} · ${year}` : releaseType;
+  document.querySelector('#lyrics-preview-release').textContent = releaseTitle;
+  document.querySelector('#lyrics-preview-artist').textContent = artist?.name || 'Nome do artista';
+  document.querySelector('#lyrics-preview-song').textContent = songTitle || 'Nome da música';
+  document.querySelector('#lyrics-preview-text').textContent = document.querySelector('#lyrics-text').value.trim() || 'A letra aparecerá aqui conforme você preencher.';
+
+  const cover = document.querySelector('#lyrics-preview-cover');
+  cover.style.background = artist?.color || 'linear-gradient(145deg, #79538e, #30233c)';
+  const coverUrl = mode === 'existing' ? release?.image : previewImageUrl;
+  cover.innerHTML = coverUrl
+    ? `<img src="${escapeHtml(coverUrl)}" alt="Prévia da capa de ${escapeHtml(releaseTitle)}">`
+    : `<span>${escapeHtml(artist?.initial || 'P')}</span>`;
 }
 
 async function updateAuthUI(user) {
@@ -688,6 +729,11 @@ async function start() {
   });
   document.querySelector('#lyrics-artist').addEventListener('change', updatePostLyricsFields);
   document.querySelector('#lyrics-mode').addEventListener('change', updatePostLyricsFields);
+  document.querySelector('#lyrics-existing-release').addEventListener('change', renderLyricsPreview);
+  ['#lyrics-title', '#lyrics-album-title', '#lyrics-text', '#lyrics-year'].forEach((selector) => {
+    document.querySelector(selector).addEventListener('input', renderLyricsPreview);
+  });
+  document.querySelector('#lyrics-cover').addEventListener('change', renderLyricsPreview);
   document.querySelector('#logout-button').addEventListener('click', async () => {
     await supabaseClient?.auth.signOut({ scope: 'local' });
     await updateAuthUI(null);

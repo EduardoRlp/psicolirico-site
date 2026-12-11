@@ -17,7 +17,7 @@ O projeto Supabase já foi criado e o arquivo `schema.sql` já foi executado. O 
 
 ## Como entrar pela primeira vez
 
-1. Abra o site publicado: <https://eduardorlp.github.io/psicolirico-site/?v=psicolirico-20261211-post-lyrics>.
+1. Abra o site publicado: <https://eduardorlp.github.io/psicolirico-site/?v=psicolirico-20261211-lyrics-preview>.
 2. Clique em **Entrar** e depois em **Primeira vez? Criar conta**.
 3. Use o e-mail aprovado e escolha uma senha de pelo menos 8 caracteres. Essa senha é criada no PsicoLírico; não é a senha do Google.
 4. Abra a mensagem de confirmação enviada pelo Supabase e clique no link. Veja também a pasta de spam.
@@ -35,7 +35,7 @@ Isso permite que os links de confirmação e recuperação voltem ao site public
 
 ## Editar o catálogo
 
-Depois de entrar com um e-mail aprovado, aparecem **Postar letra** e **Artistas**. Use **Artistas** para criar ou editar perfis e fotos. Para publicar, escolha **Postar letra**, selecione o artista e então crie um single, crie uma faixa em um álbum novo ou adicione a letra a um lançamento já cadastrado. Ao criar single, a capa é opcional e o título do lançamento acompanha o nome da música. Em um álbum novo, informe também o nome do álbum. Há uma seção recolhida no fim dessa tela para editar lançamentos e letras já publicados. Adicione os e-mails dos amigos à tabela `editor_users` para liberar a edição; a exclusão de artistas fica restrita à conta de Eduardo.
+Depois de entrar com um e-mail aprovado, aparecem **Postar letra** e **Artistas**. Use **Artistas** para criar ou editar perfis e fotos. Para publicar, escolha **Postar letra**, selecione o artista e então crie um single, crie uma faixa em um álbum novo ou adicione a letra a um lançamento já cadastrado. Ao criar single, a capa é opcional e o título do lançamento acompanha o nome da música. Em um álbum novo, informe também o nome do álbum. A prévia mostra a capa, os dados do lançamento e a letra antes de publicar. Há uma seção recolhida no fim dessa tela para editar lançamentos e letras já publicados. Adicione os e-mails dos amigos à tabela `editor_users` para liberar a edição; a exclusão de artistas fica restrita à conta de Eduardo.
 
 ## Publicação
 

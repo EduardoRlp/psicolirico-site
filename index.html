@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="description" content="Um cantinho para encontrar letras, artistas, álbuns e singles." />
     <title>PsicoLírico — letras e artistas</title>
-    <link rel="stylesheet" href="style.css?v=psicolirico-20261211-post-lyrics" />
+    <link rel="stylesheet" href="style.css?v=psicolirico-20261211-lyrics-preview" />
   </head>
   <body>
     <header class="topbar">
@@ -156,6 +156,19 @@
           <label id="lyrics-cover-wrap">Imagem da capa (opcional)<input id="lyrics-cover" type="file" accept="image/png,image/jpeg,image/webp" /></label>
           <label class="form-wide">Nome da música<input id="lyrics-title" required /></label>
           <label class="form-wide">Letra<textarea id="lyrics-text" rows="12" placeholder="Cole ou escreva a letra aqui" required></textarea></label>
+          <section class="publish-preview" aria-label="Prévia da publicação">
+          <p class="eyebrow">PRÉVIA · ASSIM VAI APARECER</p>
+          <div class="publish-preview-heading">
+            <div class="publish-preview-cover" id="lyrics-preview-cover"><span>P</span></div>
+            <div class="publish-preview-info">
+              <span class="preview-release-type" id="lyrics-preview-type">SINGLE NOVO</span>
+              <h3 id="lyrics-preview-release">Nome do lançamento</h3>
+              <p id="lyrics-preview-artist">Nome do artista</p>
+              <strong id="lyrics-preview-song">Nome da música</strong>
+            </div>
+          </div>
+          <div class="publish-preview-lyrics"><span>LETRA</span><pre id="lyrics-preview-text">A letra aparecerá aqui conforme você preencher.</pre></div>
+          </section>
           <button class="button button-light" type="submit">Publicar letra <span>↗</span></button>
         </form>
         <details class="secondary-editor">
@@ -190,6 +203,6 @@
     </dialog>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="config.js"></script>
-    <script src="script.js?v=psicolirico-20261211-post-lyrics"></script>
+    <script src="script.js?v=psicolirico-20261211-lyrics-preview"></script>
   </body>
 </html>
