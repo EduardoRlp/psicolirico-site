@@ -234,6 +234,16 @@ body { background: #101015; color: var(--ink); }
 .manage-item button:hover { color: #ffad8a; border-color: #ffad8a; }
 .manage-item button.manage-delete { color: #f09a9a; border-color: #6d3e45; }
 .manage-item button.manage-delete:hover { color: #fff; border-color: #ef747e; background: #7d303955; }
+.action-toast { width: min(390px, calc(100vw - 32px)); position: fixed; z-index: 2000; right: 22px; bottom: 22px; display: flex; align-items: flex-start; gap: 12px; padding: 16px; border: 1px solid #504454; border-radius: 7px; background: #211e27; box-shadow: 0 14px 42px #0009; opacity: 0; transform: translateY(12px); transition: opacity .2s ease, transform .2s ease; }
+.action-toast.is-visible { opacity: 1; transform: translateY(0); }
+.action-toast[data-kind="error"] { border-color: #8a4d53; }
+.action-toast-icon { width: 25px; height: 25px; flex: 0 0 auto; display: grid; place-items: center; border-radius: 50%; background: #ff9e78; color: #21151b; font-weight: 700; }
+.action-toast[data-kind="error"] .action-toast-icon { background: #ef747e; }
+.action-toast-copy { min-width: 0; flex: 1; }
+.action-toast-copy strong { display: block; margin: 2px 0 3px; color: #fff; font-size: 13px; }
+.action-toast-copy p { margin: 0; color: #bbb4c0; font-size: 12px; line-height: 1.5; overflow-wrap: anywhere; }
+.action-toast > button { border: 0; padding: 0 2px; background: transparent; color: #aaa4b0; font-size: 20px; line-height: 1; cursor: pointer; }
+.action-toast > button:hover { color: #fff; }
 
 @media (max-width: 760px) {
   .site-layout { display: block; }
@@ -252,6 +262,7 @@ body { background: #101015; color: var(--ink); }
   .publish-preview { padding: 16px; }
   .publish-preview-cover { width: 82px; }
   .publish-preview-info h3 { font-size: 20px; }
+  .action-toast { right: 16px; bottom: 16px; }
 }
 
 /* Página de artista, com uma identidade própria do PsicoLírico. */

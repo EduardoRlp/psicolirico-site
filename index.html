@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="description" content="Um cantinho para encontrar letras, artistas, álbuns e singles." />
     <title>PsicoLírico — letras e artistas</title>
-    <link rel="stylesheet" href="style.css?v=psicolirico-20261211-lyrics-preview" />
+    <link rel="stylesheet" href="style.css?v=psicolirico-20261211-lyrics-delete-toast" />
   </head>
   <body>
     <header class="topbar">
@@ -201,8 +201,13 @@
         </details>
       </div>
     </dialog>
+    <div id="action-toast" class="action-toast" role="status" aria-live="polite" hidden>
+      <span class="action-toast-icon" aria-hidden="true">✓</span>
+      <div class="action-toast-copy"><strong id="action-toast-title"></strong><p id="action-toast-message"></p></div>
+      <button id="action-toast-close" type="button" aria-label="Fechar aviso">×</button>
+    </div>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="config.js"></script>
-    <script src="script.js?v=psicolirico-20261211-lyrics-preview"></script>
+    <script src="script.js?v=psicolirico-20261211-lyrics-delete-toast"></script>
   </body>
 </html>

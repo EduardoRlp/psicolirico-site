@@ -85,6 +85,53 @@ as $$
 $$;
 grant execute on function public.can_delete_artists() to authenticated;
 
+create or replace function public.can_delete_lyrics()
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select public.can_delete_artists();
+$$;
+revoke all on function public.can_delete_lyrics() from public, anon;
+grant execute on function public.can_delete_lyrics() to authenticated;
+
+create or replace function public.delete_lyric_track(target_track_id uuid)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  target_release_id uuid;
+  target_release_kind text;
+begin
+  if not coalesce(public.can_delete_lyrics(), false) then
+    raise exception 'Somente a conta administradora pode excluir letras.';
+  end if;
+
+  select track.release_id, release.kind
+    into target_release_id, target_release_kind
+    from public.tracks as track
+    join public.releases as release on release.id = track.release_id
+    where track.id = target_track_id;
+
+  if target_release_id is null then
+    raise exception 'A letra não foi encontrada.';
+  end if;
+
+  delete from public.tracks where id = target_track_id;
+
+  if target_release_kind = 'single'
+     and not exists (select 1 from public.tracks where release_id = target_release_id) then
+    delete from public.releases where id = target_release_id;
+  end if;
+end;
+$$;
+revoke all on function public.delete_lyric_track(uuid) from public, anon;
+grant execute on function public.delete_lyric_track(uuid) to authenticated;
+
 drop policy if exists "editors can delete artists" on public.artist_profiles;
 drop policy if exists "only Eduardo can delete artists" on public.artist_profiles;
 create policy "only Eduardo can delete artists"

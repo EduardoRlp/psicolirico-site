@@ -104,8 +104,11 @@ let activeFilter = 'todos';
 let currentUser = null;
 let currentUserIsEditor = false;
 let currentUserCanDeleteArtists = false;
+let currentUserCanDeleteLyrics = false;
 let previewFileReference = null;
 let previewImageUrl = '';
+let actionToastTimer = null;
+let actionToastTransitionTimer = null;
 
 const artistGrid = document.querySelector('#artist-grid');
 const releaseGrid = document.querySelector('#release-grid');
@@ -132,6 +135,28 @@ function showMessage(targetId, message, isError = false) {
   const target = document.getElementById(targetId);
   target.textContent = message;
   target.classList.toggle('is-error', isError);
+}
+
+function hideActionToast() {
+  const toast = document.querySelector('#action-toast');
+  clearTimeout(actionToastTimer);
+  toast.classList.remove('is-visible');
+  clearTimeout(actionToastTransitionTimer);
+  actionToastTransitionTimer = setTimeout(() => {
+    if (!toast.classList.contains('is-visible')) toast.hidden = true;
+  }, 220);
+}
+
+function showActionToast(title, message, kind = 'success') {
+  const toast = document.querySelector('#action-toast');
+  clearTimeout(actionToastTimer);
+  clearTimeout(actionToastTransitionTimer);
+  document.querySelector('#action-toast-title').textContent = title;
+  document.querySelector('#action-toast-message').textContent = message;
+  toast.dataset.kind = kind;
+  toast.hidden = false;
+  requestAnimationFrame(() => toast.classList.add('is-visible'));
+  actionToastTimer = setTimeout(hideActionToast, 5000);
 }
 
 function drawArtists(query = '') {
@@ -306,7 +331,7 @@ function populateManageForms() {
   document.querySelector('#manage-releases').innerHTML = allReleases().map((release) => `
     <div class="manage-item"><strong>${escapeHtml(release.title)}</strong><span>${escapeHtml(release.artist.name)} · ${release.type === 'album' ? 'álbum' : 'single'}</span><button type="button" data-edit-release="${escapeHtml(release.id)}">Editar</button></div>`).join('');
   document.querySelector('#manage-tracks').innerHTML = allReleases().flatMap((release) => release.tracks.map((track) => `
-    <div class="manage-item"><strong>${escapeHtml(track.title)}</strong><span>${escapeHtml(release.title)}</span><button type="button" data-edit-track="${escapeHtml(track.id)}">Editar</button></div>`)).join('');
+    <div class="manage-item"><strong>${escapeHtml(track.title)}</strong><span>${escapeHtml(release.title)}</span><button type="button" data-edit-track="${escapeHtml(track.id)}">Editar</button>${currentUserCanDeleteLyrics ? `<button class="manage-delete" type="button" data-delete-track="${escapeHtml(track.id)}">Excluir letra</button>` : ''}</div>`)).join('');
   updatePostLyricsFields();
 }
 
@@ -370,12 +395,15 @@ async function updateAuthUI(user) {
   currentUser = user || null;
   currentUserIsEditor = false;
   currentUserCanDeleteArtists = false;
+  currentUserCanDeleteLyrics = false;
   if (supabaseClient && currentUser?.email) {
     const { data } = await supabaseClient.from('editor_users').select('email').eq('email', currentUser.email.toLowerCase()).maybeSingle();
     currentUserIsEditor = Boolean(data);
     if (currentUserIsEditor) {
       const { data: canDelete, error } = await supabaseClient.rpc('can_delete_artists');
       currentUserCanDeleteArtists = !error && Boolean(canDelete);
+      const { data: canDeleteLyrics, error: lyricsError } = await supabaseClient.rpc('can_delete_lyrics');
+      currentUserCanDeleteLyrics = !lyricsError && Boolean(canDeleteLyrics);
     }
   }
   document.querySelector('#login-button').hidden = Boolean(currentUser);
@@ -530,7 +558,10 @@ async function postLyrics(event) {
     event.target.reset();
     await loadCatalog();
     populateManageForms();
-    showMessage('lyrics-message', 'Letra publicada! Ela já aparece no catálogo.');
+    showMessage('lyrics-message', `${songTitle} foi publicada!`);
+    const publishedArtist = artists.find((item) => item.id === artistId);
+    postLyricsDialog.close();
+    showActionToast('Letra publicada!', `${songTitle} · ${publishedArtist?.name || 'PsicoLírico'} já está no catálogo.`);
   } catch (error) {
     if (createdRelease) {
       await loadCatalog();
@@ -541,6 +572,33 @@ async function postLyrics(event) {
       : error.message || 'Não consegui publicar. Confira a conexão e tente novamente.';
     showMessage('lyrics-message', message, true);
   }
+}
+
+async function deleteTrack(trackId) {
+  if (!currentUserCanDeleteLyrics || !supabaseClient) return;
+  const release = allReleases().find((item) => item.tracks.some((track) => track.id === trackId));
+  const track = release?.tracks.find((item) => item.id === trackId);
+  if (!release || !track) return;
+
+  const removesSingle = release.type === 'single' && release.tracks.length === 1;
+  const extraNotice = removesSingle
+    ? ` O single “${release.title}” também será removido, pois não terá mais nenhuma música.`
+    : release.type === 'album'
+      ? ` O álbum “${release.title}” continuará no catálogo.`
+      : '';
+  if (!window.confirm(`Excluir a letra de “${track.title}”? Essa ação não pode ser desfeita.${extraNotice}`)) return;
+
+  try {
+    const { error } = await supabaseClient.rpc('delete_lyric_track', { target_track_id: trackId });
+    if (error) throw error;
+    await loadCatalog();
+    populateManageForms();
+    postLyricsDialog.close();
+    const message = removesSingle
+      ? `O single “${release.title}” e sua letra foram removidos do catálogo.`
+      : `A letra de “${track.title}” foi removida do catálogo.`;
+    showActionToast('Letra excluída', message);
+  } catch (error) { setFormError(error, 'lyrics-message'); }
 }
 
 function editArtist(artistId) {
@@ -688,6 +746,8 @@ async function start() {
     if (editReleaseButton) editRelease(editReleaseButton.dataset.editRelease);
     const editTrackButton = event.target.closest('[data-edit-track]');
     if (editTrackButton) editTrack(editTrackButton.dataset.editTrack);
+    const deleteTrackButton = event.target.closest('[data-delete-track]');
+    if (deleteTrackButton) deleteTrack(deleteTrackButton.dataset.deleteTrack);
     const lyricRow = event.target.closest('[data-lyrics]');
     if (lyricRow) showLyrics(lyricRow.dataset.release, Number(lyricRow.dataset.lyrics));
     const releaseCard = event.target.closest('[data-release]');
@@ -705,6 +765,7 @@ async function start() {
   document.querySelectorAll('dialog').forEach((dialog) => dialog.addEventListener('click', (event) => {
     if (event.target === dialog) dialog.close();
   }));
+  document.querySelector('#action-toast-close').addEventListener('click', hideActionToast);
 
   document.querySelector('#login-button').addEventListener('click', () => {
     if (!supabaseClient) {
