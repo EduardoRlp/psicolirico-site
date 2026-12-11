@@ -612,7 +612,7 @@ async function start() {
     const email = document.querySelector('#signup-email').value.trim().toLowerCase();
     const password = document.querySelector('#signup-password').value;
     const options = window.location.protocol === 'http:' || window.location.protocol === 'https:'
-      ? { emailRedirectTo: window.location.href.split('#')[0] }
+      ? { emailRedirectTo: `${window.location.origin}${window.location.pathname}` }
       : {};
     const { data, error } = await supabaseClient.auth.signUp({ email, password, options });
     if (error) return showMessage('auth-message', explainAuthError(error, 'signup'), true);
