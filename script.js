@@ -106,6 +106,9 @@ let currentUser = null;
 let currentUserIsEditor = false;
 let currentUserCanDeleteArtists = false;
 let currentUserCanDeleteLyrics = false;
+let currentArtistId = null;
+let editingArtistPostId = null;
+let artistFeedRequest = 0;
 let previewFileReference = null;
 let previewImageUrl = '';
 let actionToastTimer = null;
@@ -233,6 +236,19 @@ function drawReleases(query = '') {
   emptyState.hidden = matching.length > 0 || matchingTracks(query).length > 0;
 }
 
+function drawRecentReleases(query = '') {
+  const section = document.querySelector('#recentes');
+  const grid = document.querySelector('#recent-release-grid');
+  const releases = allReleases().slice().sort((a, b) => {
+    const dateA = Date.parse(a.releaseDate || a.createdAt || (a.year ? `${a.year}-12-31` : '')) || 0;
+    const dateB = Date.parse(b.releaseDate || b.createdAt || (b.year ? `${b.year}-12-31` : '')) || 0;
+    return dateB - dateA;
+  }).slice(0, 4);
+  section.hidden = Boolean(query);
+  grid.innerHTML = releases.map(releaseCardMarkup).join('');
+  document.querySelector('#recent-release-empty').hidden = releases.length > 0;
+}
+
 function drawFavorites() {
   const favorites = allReleases().flatMap((release) => release.tracks
     .filter((track) => favoriteTrackIds.has(track.id))
@@ -275,6 +291,7 @@ function refresh() {
   drawSongSearchResults(query);
   drawArtists(query);
   drawReleases(query);
+  drawRecentReleases(query);
   drawFavorites();
 }
 
@@ -302,17 +319,120 @@ function showArtist(artistId, updateAddress = true) {
       <div class="artist-profile-copy"><p class="eyebrow">PERFIL DO ARTISTA</p><p class="artist-profile-type">Artista independente</p><h1>${escapeHtml(artist.name)}</h1><p class="artist-profile-genre">${escapeHtml(artist.genre)}</p><p class="artist-profile-bio">${escapeHtml(artist.bio)}</p></div>
       <span class="artist-profile-orbit" aria-hidden="true"></span>
     </header>
+    <section class="artist-feed">
+      <div class="artist-feed-heading"><div><p class="eyebrow">NOVIDADES E BASTIDORES</p><h2>Feed do artista</h2></div><button class="button button-light feed-new-button" type="button" data-new-feed-post ${currentUserIsEditor && currentArtistId === artist.id ? '' : 'hidden'}>＋ Novo post</button></div>
+      <form class="artist-post-form" id="artist-post-form" data-feed-post-form hidden>
+        <label>Título<input name="title" maxlength="100" placeholder="Ex.: Novo single chegando" required></label>
+        <label>Mensagem<textarea name="body" rows="4" maxlength="3000" placeholder="Conte a novidade para quem acompanha o artista" required></textarea></label>
+        <div class="feed-form-actions"><button class="button button-light" type="submit">Publicar post</button><button class="feed-cancel" type="button" data-cancel-feed-post>Cancelar</button></div>
+      </form>
+      <div class="artist-feed-list" id="artist-feed-list"><p class="artist-empty">Carregando novidades…</p></div>
+    </section>
     <div class="artist-discography"><div class="artist-discography-heading artist-discography-title"><div><p class="eyebrow">LANÇAMENTOS</p><h2>Discografia</h2></div></div>
       ${releasesSection('Álbuns', albums)}${releasesSection('Singles', singles)}
       ${artist.releases.length ? '' : '<p class="artist-empty">Este artista ainda não tem lançamentos cadastrados.</p>'}
     </div>`;
+  loadArtistFeed(artist.id);
   artistPage.hidden = false;
+  artistPage.dataset.artistId = artist.id;
   document.body.classList.add('artist-view');
   artistPage.scrollIntoView({ behavior: 'smooth', block: 'start' });
   if (updateAddress) {
     const artistHash = `#artista/${encodeURIComponent(artist.id)}`;
     if (window.location.hash !== artistHash) window.location.hash = artistHash;
   }
+}
+
+function artistPostDate(value) {
+  if (!value) return 'Agora';
+  return new Intl.DateTimeFormat('pt-BR', { dateStyle: 'medium' }).format(new Date(value));
+}
+
+async function loadArtistFeed(artistId) {
+  const requestId = ++artistFeedRequest;
+  const list = artistPage.querySelector('#artist-feed-list');
+  if (!list) return;
+  if (!supabaseClient) {
+    list.innerHTML = '<p class="artist-empty">As novidades deste artista aparecerão aqui.</p>';
+    return;
+  }
+  const { data, error } = await supabaseClient.from('artist_posts').select('*').eq('artist_id', artistId).order('created_at', { ascending: false });
+  if (requestId !== artistFeedRequest || !artistPage.querySelector('#artist-feed-list')) return;
+  if (error) {
+    list.innerHTML = '<p class="artist-empty">O feed ficará disponível depois que a atualização do banco for aplicada.</p>';
+    return;
+  }
+  const artist = artists.find((item) => item.id === artistId);
+  const postItems = data.map((post) => ({ kind: 'post', date: post.created_at, post }));
+  const lyricItems = (artist?.releases || []).flatMap((release) => release.tracks.map((track, trackIndex) => ({
+    kind: 'lyric', date: track.createdAt || release.releaseDate || release.createdAt, release, track, trackIndex
+  })));
+  const items = [...postItems, ...lyricItems].sort((a, b) => (Date.parse(b.date || '') || 0) - (Date.parse(a.date || '') || 0)).slice(0, 8);
+  if (!items.length) {
+    list.innerHTML = '<p class="artist-empty">Ainda não há novidades por aqui.</p>';
+    return;
+  }
+  list.innerHTML = items.map((item) => {
+    if (item.kind === 'lyric') {
+      const { release, track, trackIndex } = item;
+      const snippet = String(track.lyrics || '').split(/\r?\n/).find((line) => line.trim()) || 'Leia a letra completa.';
+      return `<button class="artist-feed-lyric" type="button" data-search-track="${escapeHtml(release.id)}" data-search-track-index="${trackIndex}">
+        <span class="artist-feed-lyric-cover" style="background:${release.color}">${release.image ? `<img src="${escapeHtml(release.image)}" alt="">` : '♪'}</span>
+        <span class="artist-feed-lyric-copy"><span class="feed-kind">LETRA PUBLICADA · ${escapeHtml(artistPostDate(release.releaseDate || release.createdAt))}</span><strong>${escapeHtml(track.title)}</strong><span>${escapeHtml(release.title)} · ${escapeHtml(snippet.length > 120 ? `${snippet.slice(0, 117)}…` : snippet)}</span></span>
+        <span class="search-result-arrow" aria-hidden="true">↗</span>
+      </button>`;
+    }
+    const { post } = item;
+    const canEdit = Boolean(currentUserIsEditor && currentArtistId === artistId && currentUser?.id === post.author_id);
+    const editing = editingArtistPostId === post.id && canEdit;
+    if (editing) return `
+      <form class="feed-post feed-post-edit" data-feed-post-form data-post-id="${escapeHtml(post.id)}">
+        <label>Título<input name="title" maxlength="100" value="${escapeHtml(post.title)}" required></label>
+        <label>Mensagem<textarea name="body" rows="4" maxlength="3000" required>${escapeHtml(post.body)}</textarea></label>
+        <div class="feed-form-actions"><button class="button button-light" type="submit">Salvar alterações</button><button class="feed-cancel" type="button" data-cancel-feed-edit>Cancelar</button></div>
+      </form>`;
+    return `
+      <article class="feed-post">
+        <div class="feed-post-top"><time>${escapeHtml(artistPostDate(post.created_at))}</time>${canEdit ? `<div class="feed-post-actions"><button type="button" data-edit-feed-post="${escapeHtml(post.id)}">Editar</button><button type="button" class="feed-post-delete" data-delete-feed-post="${escapeHtml(post.id)}">Excluir</button></div>` : ''}</div>
+        <h3>${escapeHtml(post.title)}</h3><p>${escapeHtml(post.body)}</p>
+      </article>`;
+  }).join('');
+}
+
+async function saveArtistPost(event) {
+  event.preventDefault();
+  const form = event.target.closest('[data-feed-post-form]');
+  const artist = artists.find((item) => item.id === artistPage.dataset.artistId);
+  if (!form || !artist || !currentUserIsEditor || currentArtistId !== artist.id) return;
+  const title = form.elements.title.value.trim();
+  const body = form.elements.body.value.trim();
+  if (!title || !body) return;
+  const postId = form.dataset.postId;
+  const request = postId
+    ? supabaseClient.from('artist_posts').update({ title, body }).eq('id', postId).eq('author_id', currentUser.id)
+    : supabaseClient.from('artist_posts').insert({ artist_id: artist.id, title, body, author_id: currentUser.id });
+  const { error } = await request;
+  if (error) {
+    showActionToast('Não foi possível salvar', 'Confira se a atualização do banco foi aplicada e tente novamente.', 'error');
+    return;
+  }
+  editingArtistPostId = null;
+  await loadArtistFeed(artist.id);
+  showActionToast(postId ? 'Post atualizado' : 'Post publicado', `A novidade já está no perfil de ${artist.name}.`);
+}
+
+async function deleteArtistPost(postId) {
+  const artist = artists.find((item) => item.id === artistPage.dataset.artistId);
+  if (!artist || !currentUserIsEditor || currentArtistId !== artist.id || !currentUser) return;
+  if (!window.confirm('Excluir este post do feed? Esta ação não pode ser desfeita.')) return;
+  const { error } = await supabaseClient.from('artist_posts').delete().eq('id', postId).eq('author_id', currentUser.id);
+  if (error) {
+    showActionToast('Não foi possível excluir', 'Confira sua conexão e tente novamente.', 'error');
+    return;
+  }
+  editingArtistPostId = null;
+  await loadArtistFeed(artist.id);
+  showActionToast('Post excluído', 'A publicação saiu do feed do artista.');
 }
 
 function showHomePage() {
@@ -419,6 +539,7 @@ async function loadCatalog() {
       type: release.kind,
       year: release.release_year,
       releaseDate: release.release_date || '',
+      createdAt: release.created_at || '',
       image: coverUrl(release.cover_path),
       coverPath: release.cover_path,
       color: palette[(index + 1) % palette.length],
@@ -428,7 +549,8 @@ async function loadCatalog() {
         lyrics: track.lyrics,
         credits: track.credits || '',
         details: track.details || '',
-        track_number: track.track_number
+        track_number: track.track_number,
+        createdAt: track.created_at || ''
       }))
     }))
   }));
@@ -520,6 +642,7 @@ async function updateAuthUI(user) {
   currentUserIsEditor = false;
   currentUserCanDeleteArtists = false;
   currentUserCanDeleteLyrics = false;
+  currentArtistId = null;
   if (supabaseClient && currentUser?.email) {
     const { data } = await supabaseClient.from('editor_users').select('email').eq('email', currentUser.email.toLowerCase()).maybeSingle();
     currentUserIsEditor = Boolean(data);
@@ -528,6 +651,8 @@ async function updateAuthUI(user) {
       currentUserCanDeleteArtists = !error && Boolean(canDelete);
       const { data: canDeleteLyrics, error: lyricsError } = await supabaseClient.rpc('can_delete_lyrics');
       currentUserCanDeleteLyrics = !lyricsError && Boolean(canDeleteLyrics);
+      const { data: assignment } = await supabaseClient.from('artist_accounts').select('artist_id').eq('user_id', currentUser.id).maybeSingle();
+      currentArtistId = assignment?.artist_id || null;
     }
   }
   document.querySelector('#login-button').hidden = Boolean(currentUser);
@@ -539,6 +664,7 @@ async function updateAuthUI(user) {
   } else if (currentUserIsEditor) {
     showMessage('auth-message', `Acesso liberado para ${currentUser.email}.`);
   }
+  if (document.body.classList.contains('artist-view')) syncPageWithAddress();
 }
 
 async function refreshAfterSave(messageTarget = 'manage-message') {
@@ -867,6 +993,7 @@ async function start() {
     refresh();
   }));
   searchInput.addEventListener('input', refresh);
+  artistPage.addEventListener('submit', saveArtistPost);
   document.addEventListener('click', (event) => {
     const searchTrackButton = event.target.closest('[data-search-track]');
     if (searchTrackButton) {
@@ -884,6 +1011,33 @@ async function start() {
     }
     if (event.target.closest('[data-home]')) {
       window.location.hash = '#inicio';
+      return;
+    }
+    const newFeedPostButton = event.target.closest('[data-new-feed-post]');
+    if (newFeedPostButton) {
+      const form = artistPage.querySelector('#artist-post-form');
+      if (form) { form.hidden = false; form.elements.title.focus(); }
+      return;
+    }
+    if (event.target.closest('[data-cancel-feed-post]')) {
+      const form = artistPage.querySelector('#artist-post-form');
+      if (form) { form.reset(); form.hidden = true; }
+      return;
+    }
+    const editFeedPostButton = event.target.closest('[data-edit-feed-post]');
+    if (editFeedPostButton) {
+      editingArtistPostId = editFeedPostButton.dataset.editFeedPost;
+      loadArtistFeed(artistPage.dataset.artistId);
+      return;
+    }
+    if (event.target.closest('[data-cancel-feed-edit]')) {
+      editingArtistPostId = null;
+      loadArtistFeed(artistPage.dataset.artistId);
+      return;
+    }
+    const deleteFeedPostButton = event.target.closest('[data-delete-feed-post]');
+    if (deleteFeedPostButton) {
+      deleteArtistPost(deleteFeedPostButton.dataset.deleteFeedPost);
       return;
     }
     const artistCard = event.target.closest('[data-artist]');
