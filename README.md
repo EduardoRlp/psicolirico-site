@@ -17,7 +17,7 @@ O projeto Supabase já foi criado e o arquivo `schema.sql` já foi executado. O 
 
 ## Como entrar pela primeira vez
 
-1. Abra o site publicado: <https://eduardorlp.github.io/psicolirico-site/?v=psicolirico-20261211-share-credits>.
+1. Abra o site publicado: <https://eduardorlp.github.io/psicolirico-site/?v=psicolirico-20261211-dates-favorites>.
 2. Clique em **Entrar** e depois em **Primeira vez? Criar conta**.
 3. Use o e-mail aprovado e escolha uma senha de pelo menos 8 caracteres. Essa senha é criada no PsicoLírico; não é a senha do Google.
 4. Abra a mensagem de confirmação enviada pelo Supabase e clique no link. Veja também a pasta de spam.
@@ -35,7 +35,7 @@ Isso permite que os links de confirmação e recuperação voltem ao site public
 
 ## Editar o catálogo
 
-Depois de entrar com um e-mail aprovado, aparecem **Postar letra** e **Artistas**. Use **Artistas** para criar ou editar perfis e fotos. Para publicar, escolha **Postar letra**, selecione o artista e então crie um single, crie uma faixa em um álbum novo ou adicione a letra a um lançamento já cadastrado. Ao criar single, a capa é opcional e o título do lançamento acompanha o nome da música. Em um álbum novo, informe também o nome do álbum. Créditos e detalhes opcionais podem ser acrescentados a cada faixa e aparecem junto da letra. Ao abrir uma letra, use **Copiar link da letra** para compartilhar um endereço direto; o link abre a música mesmo para quem chega de fora do site. A prévia mostra os dados antes de publicar, e após publicar, um aviso mostra o nome da música e do artista. Há uma seção recolhida no fim da tela de postagem para editar lançamentos e letras já publicados. Só a conta de Eduardo pode excluir letras e perfis; ao apagar a única faixa de um single, o single também é removido. Adicione os e-mails dos amigos à tabela `editor_users` para liberar a edição.
+Depois de entrar com um e-mail aprovado, aparecem **Postar letra** e **Artistas**. Use **Artistas** para criar ou editar perfis e fotos. Para publicar, escolha **Postar letra**, selecione o artista e então crie um single, crie uma faixa em um álbum novo ou adicione a letra a um lançamento já cadastrado. Ao criar um lançamento, você pode informar sua data; o site mostra a data completa e mantém o ano para referência. Créditos e detalhes opcionais podem ser acrescentados a cada faixa e aparecem junto da letra. Ao abrir uma letra, use **Copiar link da letra** para compartilhar um endereço direto; o link abre a música mesmo para quem chega de fora do site. Use **Adicionar às favoritas** no leitor de letras para guardar músicas neste navegador e encontrá-las na seção **Suas favoritas**. A prévia mostra os dados antes de publicar, e após publicar, um aviso mostra o nome da música e do artista. Há uma seção recolhida no fim da tela de postagem para editar lançamentos e letras já publicados. Só a conta de Eduardo pode excluir letras e perfis; ao apagar a única faixa de um single, o single também é removido. Adicione os e-mails dos amigos à tabela `editor_users` para liberar a edição.
 
 ## Publicação
 

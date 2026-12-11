@@ -101,6 +101,7 @@ const supabaseClient = window.supabase && hasSupabaseConfig && isWebAddress
 
 let artists = sampleArtists;
 let activeFilter = 'todos';
+let favoriteTrackIds = loadFavoriteTrackIds();
 let currentUser = null;
 let currentUserIsEditor = false;
 let currentUserCanDeleteArtists = false;
@@ -129,6 +130,17 @@ function escapeHtml(value = '') {
 
 function allReleases() {
   return artists.flatMap((artist) => artist.releases.map((release) => ({ ...release, artist })));
+}
+
+function loadFavoriteTrackIds() {
+  try { return new Set(JSON.parse(localStorage.getItem('psicolirico:favorites') || '[]')); }
+  catch { return new Set(); }
+}
+
+function formatReleaseDate(value) {
+  if (!value) return '';
+  const [year, month, day] = value.split('-').map(Number);
+  return new Date(year, month - 1, day).toLocaleDateString('pt-BR');
 }
 
 function showMessage(targetId, message, isError = false) {
@@ -180,12 +192,39 @@ function drawReleases(query = '') {
   emptyState.hidden = matching.length > 0;
 }
 
+function drawFavorites() {
+  const favorites = allReleases().flatMap((release) => release.tracks
+    .filter((track) => favoriteTrackIds.has(track.id))
+    .map((track) => ({ release, track })));
+  document.querySelector('#favorites-grid').innerHTML = favorites.map(({ release, track }) => `
+    <button class="favorite-card" type="button" data-favorite-lyrics="${escapeHtml(track.id)}">
+      <span class="favorite-card-cover" style="background:${release.color}">${release.image ? `<img src="${escapeHtml(release.image)}" alt="">` : '♪'}</span>
+      <span class="favorite-card-copy"><strong>${escapeHtml(track.title)}</strong><span>${escapeHtml(release.artist.name)} · ${escapeHtml(release.title)}</span></span>
+      <span class="favorite-card-heart" aria-hidden="true">♥</span>
+    </button>`).join('');
+  document.querySelector('#favorites-empty').hidden = favorites.length > 0;
+}
+
+function toggleFavorite(trackId) {
+  const release = allReleases().find((item) => item.tracks.some((track) => track.id === trackId));
+  const trackIndex = release?.tracks.findIndex((track) => track.id === trackId) ?? -1;
+  if (!release || trackIndex < 0) return;
+  const wasFavorite = favoriteTrackIds.has(trackId);
+  if (wasFavorite) favoriteTrackIds.delete(trackId);
+  else favoriteTrackIds.add(trackId);
+  localStorage.setItem('psicolirico:favorites', JSON.stringify([...favoriteTrackIds]));
+  drawFavorites();
+  showLyrics(release.id, trackIndex, false);
+  showActionToast(wasFavorite ? 'Removida das favoritas' : 'Salva nas favoritas', wasFavorite ? 'A música saiu da sua lista.' : 'Você encontra essa música em “Suas favoritas”.');
+}
+
 function releaseCardMarkup(release) {
+  const releaseDate = formatReleaseDate(release.releaseDate) || release.year;
   return `
     <article class="release-card" data-release="${escapeHtml(release.id)}" tabindex="0" role="button" aria-label="Abrir ${escapeHtml(release.title)}">
       <div class="cover-art" style="background:${release.color}">${release.image ? `<img class="cover-photo" src="${escapeHtml(release.image)}" alt="Capa de ${escapeHtml(release.title)}">` : `<span class="cover-symbol">${escapeHtml(release.artist.initial)}</span><span class="cover-label">${escapeHtml(release.artist.name)}</span>`}</div>
       <h3 class="release-title">${escapeHtml(release.title)}</h3>
-      <div class="release-subtitle">${escapeHtml(release.artist.name)}${release.year ? ` · ${escapeHtml(release.year)}` : ''}</div>
+      <div class="release-subtitle">${escapeHtml(release.artist.name)}${releaseDate ? ` · ${escapeHtml(releaseDate)}` : ''}</div>
       <span class="type-tag">${release.type === 'album' ? 'Álbum' : 'Single'}</span>
     </article>`;
 }
@@ -194,6 +233,7 @@ function refresh() {
   const query = searchInput.value.trim().toLowerCase();
   drawArtists(query);
   drawReleases(query);
+  drawFavorites();
 }
 
 function openDialog(dialog) {
@@ -261,10 +301,11 @@ function syncPageWithAddress() {
 function showRelease(releaseId) {
   const release = allReleases().find((item) => item.id === releaseId);
   if (!release) return;
+  const releaseDate = formatReleaseDate(release.releaseDate) || release.year;
   detailContent.innerHTML = `
     <div class="detail-head" style="background:${release.color}">
       <div class="detail-cover">${release.image ? `<img class="cover-photo" src="${escapeHtml(release.image)}" alt="Capa de ${escapeHtml(release.title)}">` : escapeHtml(release.artist.initial)}</div>
-      <div><p class="eyebrow">${release.type === 'album' ? 'ÁLBUM' : 'SINGLE'}${release.year ? ` · ${escapeHtml(release.year)}` : ''}</p><h2 class="detail-title">${escapeHtml(release.title)}</h2><p class="detail-subtitle">${escapeHtml(release.artist.name)}</p></div>
+      <div><p class="eyebrow">${release.type === 'album' ? 'ÁLBUM' : 'SINGLE'}${releaseDate ? ` · ${escapeHtml(releaseDate)}` : ''}</p><h2 class="detail-title">${escapeHtml(release.title)}</h2><p class="detail-subtitle">${escapeHtml(release.artist.name)}</p></div>
     </div>
     <div class="detail-body"><h3 class="detail-section-title">Faixas e letras</h3>
       <ul class="track-list">${release.tracks.map((track, index) => `<li class="track-row" data-lyrics="${index}" data-release="${escapeHtml(release.id)}"><span class="track-number">${String(index + 1).padStart(2, '0')}</span><strong>${escapeHtml(track.title)}</strong><span>Ler letra ↗</span></li>`).join('')}</ul>
@@ -285,7 +326,7 @@ function showLyrics(releaseId, trackIndex, updateAddress = true) {
       <div class="detail-cover">${release.image ? `<img class="cover-photo" src="${escapeHtml(release.image)}" alt="Capa de ${escapeHtml(release.title)}">` : '♪'}</div>
       <div><p class="eyebrow">${escapeHtml(release.artist.name)} · ${escapeHtml(release.title)}</p><h2 class="detail-title">${escapeHtml(track.title)}</h2><p class="detail-subtitle">Letra</p></div>
     </div>
-    <div class="detail-body"><div class="lyrics">${escapeHtml(track.lyrics)}</div>${trackInfo}<p class="lyrics-credit">${escapeHtml(release.artist.name)}</p><button class="share-lyrics" type="button" data-copy-lyrics-link>Copiar link da letra ↗</button></div>`;
+    <div class="detail-body"><div class="lyrics">${escapeHtml(track.lyrics)}</div>${trackInfo}<p class="lyrics-credit">${escapeHtml(release.artist.name)}</p><div class="lyrics-actions"><button class="favorite-toggle ${favoriteTrackIds.has(track.id) ? 'is-favorite' : ''}" type="button" data-toggle-favorite="${escapeHtml(track.id)}" aria-pressed="${favoriteTrackIds.has(track.id)}">${favoriteTrackIds.has(track.id) ? '♥ Salva nas favoritas' : '♡ Adicionar às favoritas'}</button><button class="share-lyrics" type="button" data-copy-lyrics-link>Copiar link da letra ↗</button></div></div>`;
   openDialog(detailDialog);
   if (updateAddress) {
     const trackHash = `#letra/${encodeURIComponent(track.id)}`;
@@ -335,6 +376,7 @@ async function loadCatalog() {
       title: release.title,
       type: release.kind,
       year: release.release_year,
+      releaseDate: release.release_date || '',
       image: coverUrl(release.cover_path),
       coverPath: release.cover_path,
       color: palette[(index + 1) % palette.length],
@@ -376,7 +418,7 @@ function updatePostLyricsFields() {
   document.querySelector('#lyrics-album-title-wrap').hidden = mode !== 'album';
   document.querySelector('#lyrics-album-title').required = mode === 'album';
   document.querySelector('#lyrics-existing-release-wrap').hidden = mode !== 'existing';
-  document.querySelector('#lyrics-year-wrap').hidden = mode === 'existing';
+  document.querySelector('#lyrics-date-wrap').hidden = mode === 'existing';
   document.querySelector('#lyrics-cover-wrap').hidden = mode === 'existing';
   existingSelect.required = mode === 'existing' && Boolean(existingOptions);
   existingSelect.disabled = !existingOptions;
@@ -406,9 +448,10 @@ function renderLyricsPreview() {
   const releaseType = mode === 'existing'
     ? (release?.type === 'album' ? 'ÁLBUM' : 'SINGLE')
     : mode === 'album' ? 'ÁLBUM NOVO' : 'SINGLE NOVO';
-  const year = mode === 'existing' ? release?.year : document.querySelector('#lyrics-year').value;
+  const releaseDate = mode === 'existing' ? release?.releaseDate : document.querySelector('#lyrics-date').value;
+  const releaseDateLabel = formatReleaseDate(releaseDate) || (mode === 'existing' ? release?.year : '');
   const previewType = document.querySelector('#lyrics-preview-type');
-  previewType.textContent = year ? `${releaseType} · ${year}` : releaseType;
+  previewType.textContent = releaseDateLabel ? `${releaseType} · ${releaseDateLabel}` : releaseType;
   document.querySelector('#lyrics-preview-release').textContent = releaseTitle;
   document.querySelector('#lyrics-preview-artist').textContent = artist?.name || 'Nome do artista';
   document.querySelector('#lyrics-preview-song').textContent = songTitle || 'Nome da música';
@@ -512,11 +555,13 @@ async function saveRelease(event) {
     const selectedFile = document.querySelector('#release-cover').files[0];
     if (selectedFile) coverPath = await uploadCover(selectedFile);
     const yearInput = document.querySelector('#release-year').value;
+    const releaseDate = document.querySelector('#release-date').value;
     const record = {
       artist_id: document.querySelector('#release-artist').value,
       title: document.querySelector('#release-title').value.trim(),
       kind: document.querySelector('#release-kind').value,
-      release_year: yearInput ? Number(yearInput) : null,
+      release_year: yearInput ? Number(yearInput) : releaseDate ? Number(releaseDate.slice(0, 4)) : null,
+      release_date: releaseDate || null,
       cover_path: coverPath
     };
     const request = id
@@ -575,12 +620,13 @@ async function postLyrics(event) {
     } else {
       const coverFile = document.querySelector('#lyrics-cover').files[0];
       const coverPath = coverFile ? await uploadCover(coverFile) : null;
-      const yearInput = document.querySelector('#lyrics-year').value;
+      const releaseDate = document.querySelector('#lyrics-date').value;
       const record = {
         artist_id: artistId,
         title: mode === 'album' ? document.querySelector('#lyrics-album-title').value.trim() : songTitle,
         kind: mode === 'album' ? 'album' : 'single',
-        release_year: yearInput ? Number(yearInput) : null,
+        release_year: releaseDate ? Number(releaseDate.slice(0, 4)) : null,
+        release_date: releaseDate || null,
         cover_path: coverPath
       };
       const { data, error } = await supabaseClient.from('releases').insert(record).select('id').single();
@@ -687,6 +733,7 @@ function editRelease(releaseId) {
   document.querySelector('#release-title').value = release.title;
   document.querySelector('#release-kind').value = release.type;
   document.querySelector('#release-year').value = release.year || '';
+  document.querySelector('#release-date').value = release.releaseDate || '';
   document.querySelector('#release-title').focus();
 }
 
@@ -779,6 +826,11 @@ async function start() {
   }));
   searchInput.addEventListener('input', refresh);
   document.addEventListener('click', (event) => {
+    const favoriteToggle = event.target.closest('[data-toggle-favorite]');
+    if (favoriteToggle) {
+      toggleFavorite(favoriteToggle.dataset.toggleFavorite);
+      return;
+    }
     if (event.target.closest('[data-copy-lyrics-link]')) {
       copyLyricsLink();
       return;
@@ -800,6 +852,13 @@ async function start() {
     const deleteTrackButton = event.target.closest('[data-delete-track]');
     if (deleteTrackButton) deleteTrack(deleteTrackButton.dataset.deleteTrack);
     const lyricRow = event.target.closest('[data-lyrics]');
+    const favoriteCard = event.target.closest('[data-favorite-lyrics]');
+    if (favoriteCard) {
+      const release = allReleases().find((item) => item.tracks.some((track) => track.id === favoriteCard.dataset.favoriteLyrics));
+      const trackIndex = release?.tracks.findIndex((track) => track.id === favoriteCard.dataset.favoriteLyrics) ?? -1;
+      if (release && trackIndex >= 0) showLyrics(release.id, trackIndex);
+      return;
+    }
     if (lyricRow) showLyrics(lyricRow.dataset.release, Number(lyricRow.dataset.lyrics));
     const releaseCard = event.target.closest('[data-release]');
     if (releaseCard && !lyricRow) showRelease(releaseCard.dataset.release);
@@ -842,7 +901,7 @@ async function start() {
   document.querySelector('#lyrics-artist').addEventListener('change', updatePostLyricsFields);
   document.querySelector('#lyrics-mode').addEventListener('change', updatePostLyricsFields);
   document.querySelector('#lyrics-existing-release').addEventListener('change', renderLyricsPreview);
-  ['#lyrics-title', '#lyrics-album-title', '#lyrics-text', '#lyrics-year', '#lyrics-credits', '#lyrics-details'].forEach((selector) => {
+  ['#lyrics-title', '#lyrics-album-title', '#lyrics-text', '#lyrics-date', '#lyrics-credits', '#lyrics-details'].forEach((selector) => {
     document.querySelector(selector).addEventListener('input', renderLyricsPreview);
   });
   document.querySelector('#lyrics-cover').addEventListener('change', renderLyricsPreview);

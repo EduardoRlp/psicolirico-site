@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="description" content="Um cantinho para encontrar letras, artistas, álbuns e singles." />
     <title>PsicoLírico — letras e artistas</title>
-    <link rel="stylesheet" href="style.css?v=psicolirico-20261211-share-credits" />
+    <link rel="stylesheet" href="style.css?v=psicolirico-20261211-dates-favorites" />
   </head>
   <body>
     <header class="topbar">
@@ -18,6 +18,7 @@
         <kbd>/</kbd>
       </label>
       <a class="top-link" href="#artistas">Explorar</a>
+      <a class="top-link top-button" href="#favoritas">♡ Favoritos</a>
       <button class="top-link top-button" id="login-button" type="button">Entrar</button>
       <button class="top-link top-button" id="post-lyrics-button" type="button" hidden>＋ Postar letra</button>
       <button class="top-link top-button" id="manage-button" type="button" hidden>Artistas</button>
@@ -71,6 +72,12 @@
         </div>
         <div class="release-grid" id="release-grid"></div>
         <p class="empty-state" id="empty-state" hidden>Nada encontrado. Tente outra busca.</p>
+      </section>
+
+      <section class="section favorites-section" id="favoritas">
+        <div class="section-heading"><div><p class="eyebrow">GUARDADAS NESTE NAVEGADOR</p><h2>Suas favoritas</h2></div></div>
+        <div class="favorite-grid" id="favorites-grid"></div>
+        <p class="empty-state" id="favorites-empty">Toque no coração ao abrir uma letra para salvá-la aqui.</p>
       </section>
 
       <section class="artist-page" id="artist-page" hidden></section>
@@ -152,7 +159,7 @@
           </label>
           <label id="lyrics-album-title-wrap" hidden>Nome do álbum<input id="lyrics-album-title" /></label>
           <label id="lyrics-existing-release-wrap" hidden>Lançamento existente<select id="lyrics-existing-release"></select></label>
-          <label id="lyrics-year-wrap">Ano (opcional)<input id="lyrics-year" type="number" min="1900" max="2100" /></label>
+          <label id="lyrics-date-wrap">Data de lançamento (opcional)<input id="lyrics-date" type="date" /></label>
           <label id="lyrics-cover-wrap">Imagem da capa (opcional)<input id="lyrics-cover" type="file" accept="image/png,image/jpeg,image/webp" /></label>
           <label class="form-wide">Nome da música<input id="lyrics-title" required /></label>
           <label class="form-wide">Créditos (opcional)<textarea id="lyrics-credits" rows="2" placeholder="Ex.: composição, produção, beat, participação"></textarea></label>
@@ -186,6 +193,7 @@
               <label>Nome do lançamento<input id="release-title" required /></label>
               <label>Tipo<select id="release-kind"><option value="single">Single</option><option value="album">Álbum</option></select></label>
               <label>Ano (opcional)<input id="release-year" type="number" min="1900" max="2100" /></label>
+              <label>Data de lançamento (opcional)<input id="release-date" type="date" /></label>
               <label>Imagem da capa<input id="release-cover" type="file" accept="image/png,image/jpeg,image/webp" /></label>
               <button class="button button-light" type="submit">Salvar lançamento</button>
             </form>
@@ -214,6 +222,6 @@
     </div>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="config.js"></script>
-        <script src="script.js?v=psicolirico-20261211-share-credits"></script>
+        <script src="script.js?v=psicolirico-20261211-dates-favorites"></script>
   </body>
 </html>

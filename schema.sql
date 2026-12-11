@@ -24,8 +24,12 @@ create table if not exists public.releases (
   kind text not null check (kind in ('album', 'single')),
   cover_path text,
   release_year integer,
+  release_date date,
   created_at timestamptz not null default now()
 );
+
+alter table public.releases
+  add column if not exists release_date date;
 
 create table if not exists public.tracks (
   id uuid primary key default gen_random_uuid(),
