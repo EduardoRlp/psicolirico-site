@@ -289,6 +289,7 @@ body { background: #101015; color: var(--ink); }
 /* Página de artista, com uma identidade própria do PsicoLírico. */
 body.artist-view .welcome,
 body.artist-view #artistas,
+body.artist-view #recentes,
 body.artist-view #lancamentos,
 body.artist-view .footer { display: none; }
 .artist-page { min-height: calc(100vh - 80px); padding: 28px 0 76px; }
@@ -328,6 +329,45 @@ body.artist-view .footer { display: none; }
 
 @media (max-width: 760px) {
   .search-results { grid-template-columns: 1fr; }
+}
+
+.artist-feed { max-width: 900px; padding-top: 44px; }
+.artist-feed-heading { display: flex; align-items: end; justify-content: space-between; gap: 14px; margin-bottom: 18px; }
+.artist-feed-heading h2 { margin: 4px 0 0; color: #f1eff5; font: 600 27px var(--serif); }
+.feed-new-button { border: 0; cursor: pointer; font-size: 12px; }
+.artist-feed-list { display: grid; gap: 12px; }
+.artist-feed-lyric { min-width: 0; display: flex; align-items: center; gap: 13px; padding: 12px; border: 1px solid #34313b; border-radius: 7px; background: #1b1921; color: #f5f0f6; text-align: left; cursor: pointer; }
+.artist-feed-lyric:hover { border-color: #ff9e78; background: #211e28; }
+.artist-feed-lyric-cover { width: 58px; height: 58px; flex: 0 0 auto; display: grid; place-items: center; overflow: hidden; border-radius: 4px; color: #fff; font: 22px var(--serif); }
+.artist-feed-lyric-cover img { width: 100%; height: 100%; object-fit: cover; }
+.artist-feed-lyric-copy { min-width: 0; flex: 1; display: grid; gap: 5px; }
+.artist-feed-lyric-copy > span, .artist-feed-lyric-copy strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.artist-feed-lyric-copy > span { color: #a6a0ac; font-size: 10px; }
+.artist-feed-lyric-copy .feed-kind { color: #ffad8a; font: 9px var(--mono); letter-spacing: .07em; }
+.artist-feed-lyric-copy strong { color: #f5f0f6; font-size: 13px; }
+.feed-post, .artist-post-form { padding: 19px 21px; border: 1px solid #34313b; border-radius: 7px; background: #1b1921; }
+.feed-post-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.feed-post time { color: #a6a0ac; font: 10px var(--mono); }
+.feed-post h3 { margin: 14px 0 7px; color: #f5f0f6; font: 600 20px var(--serif); }
+.feed-post > p { margin: 0; color: #d2cbd6; font-size: 13px; line-height: 1.7; white-space: pre-wrap; overflow-wrap: anywhere; }
+.feed-post-actions { display: flex; gap: 7px; }
+.feed-post-actions button, .feed-cancel { border: 1px solid #494451; border-radius: 4px; padding: 6px 10px; background: transparent; color: #ded8e2; font-size: 11px; cursor: pointer; }
+.feed-post-actions button:hover, .feed-cancel:hover { border-color: #ffad8a; color: #ffad8a; }
+.feed-post-actions .feed-post-delete { color: #f09a9a; border-color: #6d3e45; }
+.artist-post-form { display: grid; gap: 13px; margin-bottom: 14px; }
+.artist-post-form label { display: grid; gap: 7px; color: #c4bdc9; font-size: 12px; }
+.artist-post-form input, .artist-post-form textarea { width: 100%; border: 1px solid #403b48; border-radius: 4px; padding: 10px 11px; color: #f3eff6; background: #201e26; font: 13px var(--sans); outline: none; }
+.artist-post-form input:focus, .artist-post-form textarea:focus { border-color: #ff9e78; box-shadow: 0 0 0 2px #ff9e7825; }
+.artist-post-form textarea { resize: vertical; line-height: 1.6; }
+.feed-form-actions { display: flex; align-items: center; gap: 9px; }
+.feed-form-actions .button { border: 0; cursor: pointer; font-size: 12px; }
+.feed-post-edit { display: grid; gap: 13px; }
+
+@media (max-width: 760px) {
+  .artist-feed { padding-top: 32px; }
+  .artist-feed-heading h2 { font-size: 23px; }
+  .feed-new-button { padding: 10px 12px; font-size: 11px; }
+  .feed-post, .artist-post-form { padding: 15px; }
 }
 
 @media (max-width: 760px) {
