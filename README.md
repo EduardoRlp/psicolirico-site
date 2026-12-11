@@ -8,16 +8,16 @@ Um catálogo de artistas, álbuns, singles e letras. O site tem visual escuro pr
 - `style.css`: identidade visual e adaptação para celulares.
 - `script.js`: catálogo, busca, perfis, letras, login e cadastro de conteúdo.
 - `config.js`: URL e chave pública do projeto Supabase.
-- `supabase/schema.sql`: tabelas e permissões do banco.
+- `schema.sql`: tabelas e permissões do banco (arquivo SQL na raiz do repositório).
 - `assets/`: capas e imagens públicas do site.
 
 ## Banco e permissões
 
-O projeto Supabase já foi criado e `supabase/schema.sql` já foi executado. O catálogo é público para leitura. Para editar, o e-mail precisa estar cadastrado na tabela `editor_users`; as regras do banco bloqueiam alterações de quem não está autorizado.
+O projeto Supabase já foi criado e o arquivo `schema.sql` já foi executado. O catálogo é público para leitura. Para editar, o e-mail precisa estar cadastrado na tabela `editor_users`; as regras do banco bloqueiam alterações de quem não está autorizado. A exclusão de artistas fica reservada à conta de Eduardo.
 
 ## Como entrar pela primeira vez
 
-1. Abra o site publicado: <https://eduardorlp.github.io/psicolirico-site/?v=psicolirico-20261211-delete-artist>.
+1. Abra o site publicado: <https://eduardorlp.github.io/psicolirico-site/?v=psicolirico-20261211-delete-owner>.
 2. Clique em **Entrar** e depois em **Primeira vez? Criar conta**.
 3. Use o e-mail aprovado e escolha uma senha de pelo menos 8 caracteres. Essa senha é criada no PsicoLírico; não é a senha do Google.
 4. Abra a mensagem de confirmação enviada pelo Supabase e clique no link. Veja também a pasta de spam.

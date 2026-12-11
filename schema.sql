@@ -72,9 +72,23 @@ create policy "editors can add artists"
 drop policy if exists "editors can update artists" on public.artist_profiles;
 create policy "editors can update artists"
   on public.artist_profiles for update to authenticated using (public.is_editor()) with check (public.is_editor());
+
+create or replace function public.can_delete_artists()
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select public.is_editor()
+    and lower(coalesce((select auth.jwt() ->> 'email'), '')) = 'eduardo.barbulio25@gmail.com';
+$$;
+grant execute on function public.can_delete_artists() to authenticated;
+
 drop policy if exists "editors can delete artists" on public.artist_profiles;
-create policy "editors can delete artists"
-  on public.artist_profiles for delete to authenticated using (public.is_editor());
+drop policy if exists "only Eduardo can delete artists" on public.artist_profiles;
+create policy "only Eduardo can delete artists"
+  on public.artist_profiles for delete to authenticated using (public.can_delete_artists());
 
 drop policy if exists "anyone can read releases" on public.releases;
 create policy "anyone can read releases"

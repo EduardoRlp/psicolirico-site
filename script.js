@@ -103,6 +103,7 @@ let artists = sampleArtists;
 let activeFilter = 'todos';
 let currentUser = null;
 let currentUserIsEditor = false;
+let currentUserCanDeleteArtists = false;
 
 const artistGrid = document.querySelector('#artist-grid');
 const releaseGrid = document.querySelector('#release-grid');
@@ -297,7 +298,7 @@ function populateManageForms() {
   document.querySelector('#release-artist').innerHTML = artistOptions;
   document.querySelector('#track-release').innerHTML = releaseOptions;
   document.querySelector('#manage-artists').innerHTML = artists.map((artist) => `
-    <div class="manage-item"><strong>${escapeHtml(artist.name)}</strong><span>${escapeHtml(artist.genre)}</span><button type="button" data-edit-artist="${escapeHtml(artist.id)}">Editar</button><button class="manage-delete" type="button" data-delete-artist="${escapeHtml(artist.id)}">Excluir</button></div>`).join('');
+    <div class="manage-item"><strong>${escapeHtml(artist.name)}</strong><span>${escapeHtml(artist.genre)}</span><button type="button" data-edit-artist="${escapeHtml(artist.id)}">Editar</button>${currentUserCanDeleteArtists ? `<button class="manage-delete" type="button" data-delete-artist="${escapeHtml(artist.id)}">Excluir</button>` : ''}</div>`).join('');
   document.querySelector('#manage-releases').innerHTML = allReleases().map((release) => `
     <div class="manage-item"><strong>${escapeHtml(release.title)}</strong><span>${escapeHtml(release.artist.name)} · ${release.type === 'album' ? 'álbum' : 'single'}</span><button type="button" data-edit-release="${escapeHtml(release.id)}">Editar</button></div>`).join('');
   document.querySelector('#manage-tracks').innerHTML = allReleases().flatMap((release) => release.tracks.map((track) => `
@@ -307,9 +308,14 @@ function populateManageForms() {
 async function updateAuthUI(user) {
   currentUser = user || null;
   currentUserIsEditor = false;
+  currentUserCanDeleteArtists = false;
   if (supabaseClient && currentUser?.email) {
     const { data } = await supabaseClient.from('editor_users').select('email').eq('email', currentUser.email.toLowerCase()).maybeSingle();
     currentUserIsEditor = Boolean(data);
+    if (currentUserIsEditor) {
+      const { data: canDelete, error } = await supabaseClient.rpc('can_delete_artists');
+      currentUserCanDeleteArtists = !error && Boolean(canDelete);
+    }
   }
   document.querySelector('#login-button').hidden = Boolean(currentUser);
   document.querySelector('#manage-button').hidden = !currentUserIsEditor;
@@ -432,7 +438,7 @@ function editArtist(artistId) {
 }
 
 async function deleteArtist(artistId) {
-  if (!currentUserIsEditor || !supabaseClient) return;
+  if (!currentUserCanDeleteArtists || !supabaseClient) return;
   const artist = artists.find((item) => item.id === artistId);
   if (!artist) return;
   const releaseCount = artist.releases.length;
