@@ -1,6 +1,6 @@
 # PsicoLírico — guia do projeto
 
-Um catálogo de artistas, álbuns, singles e letras. O site tem visual escuro próprio, páginas de perfil para cada artista e não hospeda arquivos de áudio.
+Um catálogo de artistas, álbuns, singles e letras. O site tem visual escuro próprio, páginas de perfil e feed para cada artista e não hospeda arquivos de áudio.
 
 ## Arquivos
 
@@ -17,7 +17,7 @@ O projeto Supabase já foi criado e o arquivo `schema.sql` já foi executado. O 
 
 ## Como entrar pela primeira vez
 
-1. Abra o site publicado: <https://eduardorlp.github.io/psicolirico-site/?v=psicolirico-20261211-site-title>.
+1. Abra o site publicado: <https://eduardorlp.github.io/psicolirico-site/?v=psicolirico-20261211-recent-feed>.
 2. Clique em **Entrar** e depois em **Primeira vez? Criar conta**.
 3. Use o e-mail aprovado e escolha uma senha de pelo menos 8 caracteres. Essa senha é criada no PsicoLírico; não é a senha do Google.
 4. Abra a mensagem de confirmação enviada pelo Supabase e clique no link. Veja também a pasta de spam.
@@ -35,7 +35,29 @@ Isso permite que os links de confirmação e recuperação voltem ao site public
 
 ## Editar o catálogo
 
-Depois de entrar com um e-mail aprovado, aparecem **Postar letra** e **Artistas**. Use **Artistas** para criar ou editar perfis e fotos. Para publicar, escolha **Postar letra**, selecione o artista e então crie um single, crie uma faixa em um álbum novo ou adicione a letra a um lançamento já cadastrado. Ao criar um lançamento, você pode informar sua data; o site mostra a data completa e mantém o ano para referência. Créditos e detalhes opcionais podem ser acrescentados a cada faixa e aparecem junto da letra. A busca do topo encontra artistas, lançamentos, títulos e frases dentro das letras; os resultados de música abrem a faixa diretamente. Ao abrir uma letra, use **Copiar link da letra** para compartilhar um endereço direto; o link abre a música mesmo para quem chega de fora do site. Use **Adicionar às favoritas** no leitor de letras para guardar músicas neste navegador e encontrá-las na seção **Suas favoritas**. A prévia mostra os dados antes de publicar, e após publicar, um aviso mostra o nome da música e do artista. Há uma seção recolhida no fim da tela de postagem para editar lançamentos e letras já publicados. Só a conta de Eduardo pode excluir letras e perfis; ao apagar a única faixa de um single, o single também é removido. Adicione os e-mails dos amigos à tabela `editor_users` para liberar a edição.
+Depois de entrar com um e-mail aprovado, aparecem **Postar letra** e **Artistas**. Use **Artistas** para criar ou editar perfis e fotos. Para publicar, escolha **Postar letra**, selecione o artista e então crie um single, crie uma faixa em um álbum novo ou adicione a letra a um lançamento que já existe. A página inicial tem uma seção de **Lançamentos recentes**, ordenada pela data de lançamento ou, quando ela não foi informada, pela data em que o lançamento entrou no catálogo. No perfil de cada artista há um feed para publicar novidades e bastidores. Cada conta pode ser vinculada a um artista; os posts ficam nesse perfil, e as regras do banco deixam cada pessoa editar ou excluir somente as próprias publicações. Para publicar letras, artistas e feed, a conta também precisa estar em `editor_users`.
+
+## Ativar o feed no Supabase
+
+O feed precisa de tabelas e regras novas no banco. Depois que a versão do site for publicada, abra o arquivo `schema.sql` na raiz deste repositório, copie o conteúdo completo e execute no **SQL Editor** do mesmo projeto Supabase. Esse arquivo também contém as regras já usadas pelo site e pode ser executado novamente para criar o feed.
+
+Para vincular um colaborador a um artista, a pessoa precisa primeiro criar e confirmar a conta no site. No SQL Editor, substitua os dois exemplos e execute:
+
+```sql
+insert into public.editor_users (email)
+values (lower('EMAIL_DO_COLABORADOR'))
+on conflict (email) do nothing;
+
+insert into public.artist_accounts (user_id, artist_id)
+select conta.id, artista.id
+from auth.users as conta
+cross join public.artist_profiles as artista
+where lower(conta.email) = lower('EMAIL_DO_COLABORADOR')
+  and artista.name = 'NOME DO ARTISTA'
+on conflict (user_id) do update set artist_id = excluded.artist_id;
+```
+
+É permitido vincular mais de uma conta ao mesmo artista; cada conta fica ligada a apenas um perfil. A conta de Eduardo é vinculada automaticamente ao perfil Roleplay quando o `schema.sql` é executado. No perfil do artista, o feed reúne letras publicadas e anúncios; cada conta pode editar ou excluir apenas seus próprios anúncios.
 
 ## Publicação
 
