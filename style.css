@@ -212,6 +212,8 @@ body { background: #101015; color: var(--ink); }
 .manage-item span { color: #9b95a2; }
 .manage-item button { border: 1px solid #494451; border-radius: 3px; padding: 5px 9px; background: transparent; color: #ded8e2; font-size: 11px; cursor: pointer; }
 .manage-item button:hover { color: #ffad8a; border-color: #ffad8a; }
+.manage-item button.manage-delete { color: #f09a9a; border-color: #6d3e45; }
+.manage-item button.manage-delete:hover { color: #fff; border-color: #ef747e; background: #7d303955; }
 
 @media (max-width: 760px) {
   .site-layout { display: block; }

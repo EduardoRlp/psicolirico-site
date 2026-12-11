@@ -297,7 +297,7 @@ function populateManageForms() {
   document.querySelector('#release-artist').innerHTML = artistOptions;
   document.querySelector('#track-release').innerHTML = releaseOptions;
   document.querySelector('#manage-artists').innerHTML = artists.map((artist) => `
-    <div class="manage-item"><strong>${escapeHtml(artist.name)}</strong><span>${escapeHtml(artist.genre)}</span><button type="button" data-edit-artist="${escapeHtml(artist.id)}">Editar</button></div>`).join('');
+    <div class="manage-item"><strong>${escapeHtml(artist.name)}</strong><span>${escapeHtml(artist.genre)}</span><button type="button" data-edit-artist="${escapeHtml(artist.id)}">Editar</button><button class="manage-delete" type="button" data-delete-artist="${escapeHtml(artist.id)}">Excluir</button></div>`).join('');
   document.querySelector('#manage-releases').innerHTML = allReleases().map((release) => `
     <div class="manage-item"><strong>${escapeHtml(release.title)}</strong><span>${escapeHtml(release.artist.name)} · ${release.type === 'album' ? 'álbum' : 'single'}</span><button type="button" data-edit-release="${escapeHtml(release.id)}">Editar</button></div>`).join('');
   document.querySelector('#manage-tracks').innerHTML = allReleases().flatMap((release) => release.tracks.map((track) => `
@@ -431,6 +431,26 @@ function editArtist(artistId) {
   document.querySelector('#artist-name').focus();
 }
 
+async function deleteArtist(artistId) {
+  if (!currentUserIsEditor || !supabaseClient) return;
+  const artist = artists.find((item) => item.id === artistId);
+  if (!artist) return;
+  const releaseCount = artist.releases.length;
+  const trackCount = artist.releases.reduce((total, release) => total + release.tracks.length, 0);
+  const contents = `${releaseCount} ${releaseCount === 1 ? 'lançamento' : 'lançamentos'} e ${trackCount} ${trackCount === 1 ? 'letra' : 'letras'}`;
+  const confirmed = window.confirm(`Excluir o perfil de ${artist.name}? Isso também apagará ${contents}. Essa ação não pode ser desfeita.`);
+  if (!confirmed) return;
+  try {
+    const { error } = await supabaseClient.from('artist_profiles').delete().eq('id', artistId);
+    if (error) throw error;
+    if (document.querySelector('#artist-id').value === artistId) document.querySelector('#artist-form').reset();
+    await loadCatalog();
+    populateManageForms();
+    if (window.location.hash === `#artista/${encodeURIComponent(artistId)}`) window.location.hash = '#inicio';
+    showMessage('manage-message', `Perfil de ${artist.name} excluído. ${contents[0].toUpperCase()}${contents.slice(1)} também foram apagados.`);
+  } catch (error) { setFormError(error); }
+}
+
 function editRelease(releaseId) {
   const release = allReleases().find((item) => item.id === releaseId);
   if (!release) return;
@@ -538,6 +558,8 @@ async function start() {
     if (artistCard) showArtist(artistCard.dataset.artist);
     const editArtistButton = event.target.closest('[data-edit-artist]');
     if (editArtistButton) editArtist(editArtistButton.dataset.editArtist);
+    const deleteArtistButton = event.target.closest('[data-delete-artist]');
+    if (deleteArtistButton) deleteArtist(deleteArtistButton.dataset.deleteArtist);
     const editReleaseButton = event.target.closest('[data-edit-release]');
     if (editReleaseButton) editRelease(editReleaseButton.dataset.editRelease);
     const editTrackButton = event.target.closest('[data-edit-track]');
