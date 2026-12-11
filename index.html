@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="description" content="Um cantinho para encontrar letras, artistas, álbuns e singles." />
     <title>PsicoLírico — letras e artistas</title>
-    <link rel="stylesheet" href="style.css?v=psicolirico-20261211-lyrics-delete-toast" />
+    <link rel="stylesheet" href="style.css?v=psicolirico-20261211-share-credits" />
   </head>
   <body>
     <header class="topbar">
@@ -155,6 +155,8 @@
           <label id="lyrics-year-wrap">Ano (opcional)<input id="lyrics-year" type="number" min="1900" max="2100" /></label>
           <label id="lyrics-cover-wrap">Imagem da capa (opcional)<input id="lyrics-cover" type="file" accept="image/png,image/jpeg,image/webp" /></label>
           <label class="form-wide">Nome da música<input id="lyrics-title" required /></label>
+          <label class="form-wide">Créditos (opcional)<textarea id="lyrics-credits" rows="2" placeholder="Ex.: composição, produção, beat, participação"></textarea></label>
+          <label class="form-wide">Detalhes da música (opcional)<textarea id="lyrics-details" rows="3" placeholder="Uma história ou informação que você queira contar sobre essa música"></textarea></label>
           <label class="form-wide">Letra<textarea id="lyrics-text" rows="12" placeholder="Cole ou escreva a letra aqui" required></textarea></label>
           <section class="publish-preview" aria-label="Prévia da publicação">
           <p class="eyebrow">PRÉVIA · ASSIM VAI APARECER</p>
@@ -168,6 +170,8 @@
             </div>
           </div>
           <div class="publish-preview-lyrics"><span>LETRA</span><pre id="lyrics-preview-text">A letra aparecerá aqui conforme você preencher.</pre></div>
+          <p id="lyrics-preview-credits" class="preview-credits" hidden></p>
+          <p id="lyrics-preview-details" class="preview-details" hidden></p>
           </section>
           <button class="button button-light" type="submit">Publicar letra <span>↗</span></button>
         </form>
@@ -193,6 +197,8 @@
               <input id="track-id" type="hidden" />
               <label>Lançamento<select id="track-release" required></select></label>
               <label>Nome da música<input id="track-title" required /></label>
+              <label>Créditos (opcional)<textarea id="track-credits" rows="2" placeholder="Composição, produção, beat, participação"></textarea></label>
+              <label>Detalhes da música (opcional)<textarea id="track-details" rows="3" placeholder="Contexto, inspiração ou outras informações"></textarea></label>
               <label>Letra<textarea id="track-lyrics" rows="10" required></textarea></label>
               <button class="button button-light" type="submit">Salvar música e letra</button>
             </form>
@@ -208,6 +214,6 @@
     </div>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="config.js"></script>
-    <script src="script.js?v=psicolirico-20261211-lyrics-delete-toast"></script>
+        <script src="script.js?v=psicolirico-20261211-share-credits"></script>
   </body>
 </html>

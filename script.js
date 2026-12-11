@@ -239,6 +239,17 @@ function showHomePage() {
 }
 
 function syncPageWithAddress() {
+  const trackMatch = window.location.hash.match(/^#letra\/(.+)$/);
+  if (trackMatch) {
+    const trackId = decodeURIComponent(trackMatch[1]);
+    const release = allReleases().find((item) => item.tracks.some((track) => track.id === trackId));
+    const trackIndex = release?.tracks.findIndex((track) => track.id === trackId) ?? -1;
+    if (release && trackIndex >= 0) {
+      showLyrics(release.id, trackIndex, false);
+      return;
+    }
+  }
+  if (detailDialog.open) detailDialog.close();
   const match = window.location.hash.match(/^#artista\/(.+)$/);
   if (match) {
     showArtist(decodeURIComponent(match[1]), false);
@@ -261,16 +272,34 @@ function showRelease(releaseId) {
   openDialog(detailDialog);
 }
 
-function showLyrics(releaseId, trackIndex) {
+function showLyrics(releaseId, trackIndex, updateAddress = true) {
   const release = allReleases().find((item) => item.id === releaseId);
   const track = release?.tracks[trackIndex];
   if (!release || !track) return;
+  const trackInfo = [
+    track.credits ? `<section class="track-info"><h3>Créditos</h3><p>${escapeHtml(track.credits)}</p></section>` : '',
+    track.details ? `<section class="track-info"><h3>Sobre a música</h3><p>${escapeHtml(track.details)}</p></section>` : ''
+  ].join('');
   detailContent.innerHTML = `
     <div class="detail-head" style="background:${release.color}">
       <div class="detail-cover">${release.image ? `<img class="cover-photo" src="${escapeHtml(release.image)}" alt="Capa de ${escapeHtml(release.title)}">` : '♪'}</div>
       <div><p class="eyebrow">${escapeHtml(release.artist.name)} · ${escapeHtml(release.title)}</p><h2 class="detail-title">${escapeHtml(track.title)}</h2><p class="detail-subtitle">Letra</p></div>
     </div>
-    <div class="detail-body"><div class="lyrics">${escapeHtml(track.lyrics)}</div><p class="lyrics-credit">${escapeHtml(release.artist.name)}</p></div>`;
+    <div class="detail-body"><div class="lyrics">${escapeHtml(track.lyrics)}</div>${trackInfo}<p class="lyrics-credit">${escapeHtml(release.artist.name)}</p><button class="share-lyrics" type="button" data-copy-lyrics-link>Copiar link da letra ↗</button></div>`;
+  openDialog(detailDialog);
+  if (updateAddress) {
+    const trackHash = `#letra/${encodeURIComponent(track.id)}`;
+    if (window.location.hash !== trackHash) window.location.hash = trackHash;
+  }
+}
+
+async function copyLyricsLink() {
+  try {
+    await navigator.clipboard.writeText(window.location.href);
+    showActionToast('Link copiado!', 'Agora é só mandar a letra para os amigos.');
+  } catch {
+    showActionToast('Link da letra', 'Copie o endereço da barra do navegador.', 'error');
+  }
 }
 
 function coverUrl(path) {
@@ -313,6 +342,8 @@ async function loadCatalog() {
         id: track.id,
         title: track.title,
         lyrics: track.lyrics,
+        credits: track.credits || '',
+        details: track.details || '',
         track_number: track.track_number
       }))
     }))
@@ -382,6 +413,14 @@ function renderLyricsPreview() {
   document.querySelector('#lyrics-preview-artist').textContent = artist?.name || 'Nome do artista';
   document.querySelector('#lyrics-preview-song').textContent = songTitle || 'Nome da música';
   document.querySelector('#lyrics-preview-text').textContent = document.querySelector('#lyrics-text').value.trim() || 'A letra aparecerá aqui conforme você preencher.';
+  const credits = document.querySelector('#lyrics-credits').value.trim();
+  const previewCredits = document.querySelector('#lyrics-preview-credits');
+  previewCredits.textContent = credits ? `Créditos: ${credits}` : '';
+  previewCredits.hidden = !credits;
+  const details = document.querySelector('#lyrics-details').value.trim();
+  const previewDetails = document.querySelector('#lyrics-preview-details');
+  previewDetails.textContent = details ? `Sobre a música: ${details}` : '';
+  previewDetails.hidden = !details;
 
   const cover = document.querySelector('#lyrics-preview-cover');
   cover.style.background = artist?.color || 'linear-gradient(145deg, #79538e, #30233c)';
@@ -503,6 +542,8 @@ async function saveTrack(event) {
     release_id: releaseId,
     title: document.querySelector('#track-title').value.trim(),
     lyrics: document.querySelector('#track-lyrics').value.trim(),
+    credits: document.querySelector('#track-credits').value.trim(),
+    details: document.querySelector('#track-details').value.trim(),
     track_number: existingTrack?.track_number || (chosenRelease?.tracks.length || 0) + 1
   };
   const request = id
@@ -522,6 +563,8 @@ async function postLyrics(event) {
   const artistId = document.querySelector('#lyrics-artist').value;
   const songTitle = document.querySelector('#lyrics-title').value.trim();
   const lyrics = document.querySelector('#lyrics-text').value.trim();
+  const credits = document.querySelector('#lyrics-credits').value.trim();
+  const details = document.querySelector('#lyrics-details').value.trim();
   let releaseId = '';
   let createdRelease = false;
 
@@ -551,6 +594,8 @@ async function postLyrics(event) {
       release_id: releaseId,
       title: songTitle,
       lyrics,
+      credits,
+      details,
       track_number: release ? release.tracks.length + 1 : 1
     });
     if (error) throw error;
@@ -652,6 +697,8 @@ function editTrack(trackId) {
     document.querySelector('#track-id').value = track.id;
     document.querySelector('#track-release').value = release.id;
     document.querySelector('#track-title').value = track.title;
+    document.querySelector('#track-credits').value = track.credits || '';
+    document.querySelector('#track-details').value = track.details || '';
     document.querySelector('#track-lyrics').value = track.lyrics;
     document.querySelector('#track-title').focus();
     return;
@@ -732,6 +779,10 @@ async function start() {
   }));
   searchInput.addEventListener('input', refresh);
   document.addEventListener('click', (event) => {
+    if (event.target.closest('[data-copy-lyrics-link]')) {
+      copyLyricsLink();
+      return;
+    }
     if (event.target.closest('[data-home]')) {
       window.location.hash = '#inicio';
       return;
@@ -791,7 +842,7 @@ async function start() {
   document.querySelector('#lyrics-artist').addEventListener('change', updatePostLyricsFields);
   document.querySelector('#lyrics-mode').addEventListener('change', updatePostLyricsFields);
   document.querySelector('#lyrics-existing-release').addEventListener('change', renderLyricsPreview);
-  ['#lyrics-title', '#lyrics-album-title', '#lyrics-text', '#lyrics-year'].forEach((selector) => {
+  ['#lyrics-title', '#lyrics-album-title', '#lyrics-text', '#lyrics-year', '#lyrics-credits', '#lyrics-details'].forEach((selector) => {
     document.querySelector(selector).addEventListener('input', renderLyricsPreview);
   });
   document.querySelector('#lyrics-cover').addEventListener('change', renderLyricsPreview);

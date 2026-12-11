@@ -32,9 +32,15 @@ create table if not exists public.tracks (
   release_id uuid not null references public.releases(id) on delete cascade,
   title text not null,
   lyrics text not null default '',
+  credits text not null default '',
+  details text not null default '',
   track_number integer not null default 1,
   created_at timestamptz not null default now()
 );
+
+alter table public.tracks
+  add column if not exists credits text not null default '',
+  add column if not exists details text not null default '';
 
 create or replace function public.is_editor()
 returns boolean
