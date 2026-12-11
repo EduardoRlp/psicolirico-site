@@ -313,6 +313,23 @@ body.artist-view .footer { display: none; }
 .artist-release-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .artist-empty { padding: 24px 0; color: #aaa4b0; font-size: 13px; }
 
+/* Resultados da busca dentro do catálogo de letras. */
+.search-results { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.search-result { min-width: 0; display: flex; align-items: center; gap: 12px; padding: 12px; border: 1px solid #34313b; border-radius: 6px; background: #1b1921; color: #f5f0f6; text-align: left; cursor: pointer; transition: border-color .18s, background .18s, transform .18s; }
+.search-result:hover { border-color: #ff9e78; background: #211e28; transform: translateY(-2px); }
+.search-result-cover { width: 56px; height: 56px; flex: 0 0 auto; display: grid; place-items: center; overflow: hidden; border-radius: 4px; color: #fff; font: 22px var(--serif); }
+.search-result-cover img { width: 100%; height: 100%; object-fit: cover; }
+.search-result-copy { min-width: 0; flex: 1; display: grid; gap: 4px; }
+.search-result-copy strong, .search-result-copy span { overflow: hidden; text-overflow: ellipsis; }
+.search-result-copy strong { color: #f5f0f6; font-size: 12px; white-space: nowrap; }
+.search-result-copy span { color: #a6a0ac; font-size: 10px; white-space: nowrap; }
+.search-result-copy .search-result-snippet { color: #d2cbd6; }
+.search-result-arrow { color: #ffad8a; font-size: 18px; }
+
+@media (max-width: 760px) {
+  .search-results { grid-template-columns: 1fr; }
+}
+
 @media (max-width: 760px) {
   .artist-page { padding: 18px 0 54px; }
   .artist-profile-hero { min-height: auto; padding: 27px 22px; grid-template-columns: 84px minmax(0, 1fr); align-items: center; gap: 17px; }
