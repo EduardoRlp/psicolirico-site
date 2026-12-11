@@ -17,7 +17,7 @@ O projeto Supabase já foi criado e o arquivo `schema.sql` já foi executado. O 
 
 ## Como entrar pela primeira vez
 
-1. Abra o site publicado: <https://eduardorlp.github.io/psicolirico-site/?v=psicolirico-20261211-lyrics-search>.
+1. Abra o site publicado: <https://eduardorlp.github.io/psicolirico-site/?v=psicolirico-20261211-site-title>.
 2. Clique em **Entrar** e depois em **Primeira vez? Criar conta**.
 3. Use o e-mail aprovado e escolha uma senha de pelo menos 8 caracteres. Essa senha é criada no PsicoLírico; não é a senha do Google.
 4. Abra a mensagem de confirmação enviada pelo Supabase e clique no link. Veja também a pasta de spam.
