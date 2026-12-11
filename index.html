@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="description" content="Um cantinho para encontrar letras, artistas, álbuns e singles." />
     <title>PsicoLírico — letras e artistas</title>
-    <link rel="stylesheet" href="style.css?v=psicolirico-20261211-site-title" />
+    <link rel="stylesheet" href="style.css?v=psicolirico-20261211-recent-feed" />
   </head>
   <body>
     <header class="topbar">
@@ -33,7 +33,7 @@
         <a class="side-link" href="#lancamentos"><span>▤</span> Lançamentos</a>
         <div class="sidebar-rule"></div>
         <p class="sidebar-label">ATALHOS</p>
-        <a class="side-link side-small" href="#lancamentos">✦ <span>Todos os lançamentos</span></a>
+        <a class="side-link side-small" href="#recentes">✦ <span>Lançamentos recentes</span></a>
         <a class="side-link side-small" href="#artistas">♡ <span>Perfis em destaque</span></a>
         <div class="sidebar-note"><span class="note-dot"></span><span>LETRAS FEITAS<br />EM CONJUNTO</span></div>
       </aside>
@@ -59,6 +59,12 @@
           <span class="section-note" id="artist-count"></span>
         </div>
         <div class="artist-grid" id="artist-grid"></div>
+      </section>
+
+      <section class="section recent-releases-section" id="recentes">
+        <div class="section-heading"><div><p class="eyebrow">ACABARAM DE CHEGAR</p><h2>Lançamentos recentes</h2></div></div>
+        <div class="release-grid" id="recent-release-grid"></div>
+        <p class="empty-state" id="recent-release-empty" hidden>Nenhum lançamento publicado ainda.</p>
       </section>
 
       <section class="section releases" id="lancamentos">
@@ -228,6 +234,6 @@
     </div>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="config.js"></script>
-    <script src="script.js?v=psicolirico-20261211-site-title"></script>
+    <script src="script.js?v=psicolirico-20261211-recent-feed"></script>
   </body>
 </html>
