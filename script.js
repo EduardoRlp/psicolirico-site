@@ -112,6 +112,7 @@ const emptyState = document.querySelector('#empty-state');
 const detailDialog = document.querySelector('#detail-dialog');
 const authDialog = document.querySelector('#auth-dialog');
 const manageDialog = document.querySelector('#manage-dialog');
+const postLyricsDialog = document.querySelector('#post-lyrics-dialog');
 const detailContent = document.querySelector('#detail-content');
 const artistPage = document.querySelector('#artist-page');
 
@@ -295,6 +296,7 @@ async function loadCatalog() {
 function populateManageForms() {
   const artistOptions = artists.map((artist) => `<option value="${escapeHtml(artist.id)}">${escapeHtml(artist.name)}</option>`).join('');
   const releaseOptions = allReleases().map((release) => `<option value="${escapeHtml(release.id)}">${escapeHtml(release.artist.name)} — ${escapeHtml(release.title)}</option>`).join('');
+  document.querySelector('#lyrics-artist').innerHTML = artistOptions || '<option value="">Cadastre um artista primeiro</option>';
   document.querySelector('#release-artist').innerHTML = artistOptions;
   document.querySelector('#track-release').innerHTML = releaseOptions;
   document.querySelector('#manage-artists').innerHTML = artists.map((artist) => `
@@ -303,6 +305,24 @@ function populateManageForms() {
     <div class="manage-item"><strong>${escapeHtml(release.title)}</strong><span>${escapeHtml(release.artist.name)} · ${release.type === 'album' ? 'álbum' : 'single'}</span><button type="button" data-edit-release="${escapeHtml(release.id)}">Editar</button></div>`).join('');
   document.querySelector('#manage-tracks').innerHTML = allReleases().flatMap((release) => release.tracks.map((track) => `
     <div class="manage-item"><strong>${escapeHtml(track.title)}</strong><span>${escapeHtml(release.title)}</span><button type="button" data-edit-track="${escapeHtml(track.id)}">Editar</button></div>`)).join('');
+  updatePostLyricsFields();
+}
+
+function updatePostLyricsFields() {
+  const mode = document.querySelector('#lyrics-mode').value;
+  const artistId = document.querySelector('#lyrics-artist').value;
+  const artist = artists.find((item) => item.id === artistId);
+  const existingSelect = document.querySelector('#lyrics-existing-release');
+  const existingOptions = (artist?.releases || []).map((release) => `<option value="${escapeHtml(release.id)}">${escapeHtml(release.title)} · ${release.type === 'album' ? 'álbum' : 'single'}</option>`).join('');
+
+  document.querySelector('#lyrics-album-title-wrap').hidden = mode !== 'album';
+  document.querySelector('#lyrics-album-title').required = mode === 'album';
+  document.querySelector('#lyrics-existing-release-wrap').hidden = mode !== 'existing';
+  document.querySelector('#lyrics-year-wrap').hidden = mode === 'existing';
+  document.querySelector('#lyrics-cover-wrap').hidden = mode === 'existing';
+  existingSelect.required = mode === 'existing' && Boolean(existingOptions);
+  existingSelect.disabled = !existingOptions;
+  existingSelect.innerHTML = existingOptions || '<option value="">Este artista ainda não tem lançamentos</option>';
 }
 
 async function updateAuthUI(user) {
@@ -319,6 +339,7 @@ async function updateAuthUI(user) {
   }
   document.querySelector('#login-button').hidden = Boolean(currentUser);
   document.querySelector('#manage-button').hidden = !currentUserIsEditor;
+  document.querySelector('#post-lyrics-button').hidden = !currentUserIsEditor;
   document.querySelector('#logout-button').hidden = !currentUser;
   if (currentUser && !currentUserIsEditor) {
     showMessage('auth-message', 'Sua conta entrou, mas ainda não foi liberada para editar. Peça ao administrador para aprovar seu e-mail.', true);
@@ -327,10 +348,10 @@ async function updateAuthUI(user) {
   }
 }
 
-async function refreshAfterSave() {
+async function refreshAfterSave(messageTarget = 'manage-message') {
   await loadCatalog();
   populateManageForms();
-  showMessage('manage-message', 'Salvo! A mudança já está no catálogo compartilhado.');
+  showMessage(messageTarget, 'Salvo! A mudança já está no catálogo compartilhado.');
 }
 
 async function uploadCover(file) {
@@ -344,8 +365,8 @@ async function uploadCover(file) {
   return filePath;
 }
 
-function setFormError(error) {
-  showMessage('manage-message', error.message || 'Não consegui salvar. Confira a conexão e tente novamente.', true);
+function setFormError(error, messageTarget = 'manage-message') {
+  showMessage(messageTarget, error.message || 'Não consegui salvar. Confira a conexão e tente novamente.', true);
 }
 
 async function saveArtist(event) {
@@ -398,8 +419,8 @@ async function saveRelease(event) {
     event.target.reset();
     document.querySelector('#release-id').value = '';
     document.querySelector('#release-cover-path').value = '';
-    await refreshAfterSave();
-  } catch (error) { setFormError(error); }
+    await refreshAfterSave('lyrics-message');
+  } catch (error) { setFormError(error, 'lyrics-message'); }
 }
 
 async function saveTrack(event) {
@@ -419,10 +440,66 @@ async function saveTrack(event) {
     ? supabaseClient.from('tracks').update(record).eq('id', id)
     : supabaseClient.from('tracks').insert(record);
   const { error } = await request;
-  if (error) return setFormError(error);
+  if (error) return setFormError(error, 'lyrics-message');
   event.target.reset();
   document.querySelector('#track-id').value = '';
-  await refreshAfterSave();
+  await refreshAfterSave('lyrics-message');
+}
+
+async function postLyrics(event) {
+  event.preventDefault();
+  if (!currentUserIsEditor || !supabaseClient) return;
+  const mode = document.querySelector('#lyrics-mode').value;
+  const artistId = document.querySelector('#lyrics-artist').value;
+  const songTitle = document.querySelector('#lyrics-title').value.trim();
+  const lyrics = document.querySelector('#lyrics-text').value.trim();
+  let releaseId = '';
+  let createdRelease = false;
+
+  try {
+    if (mode === 'existing') {
+      releaseId = document.querySelector('#lyrics-existing-release').value;
+      if (!releaseId) throw new Error('Escolha um lançamento ou selecione uma opção para criar um novo.');
+    } else {
+      const coverFile = document.querySelector('#lyrics-cover').files[0];
+      const coverPath = coverFile ? await uploadCover(coverFile) : null;
+      const yearInput = document.querySelector('#lyrics-year').value;
+      const record = {
+        artist_id: artistId,
+        title: mode === 'album' ? document.querySelector('#lyrics-album-title').value.trim() : songTitle,
+        kind: mode === 'album' ? 'album' : 'single',
+        release_year: yearInput ? Number(yearInput) : null,
+        cover_path: coverPath
+      };
+      const { data, error } = await supabaseClient.from('releases').insert(record).select('id').single();
+      if (error) throw error;
+      releaseId = data.id;
+      createdRelease = true;
+    }
+
+    const release = allReleases().find((item) => item.id === releaseId);
+    const { error } = await supabaseClient.from('tracks').insert({
+      release_id: releaseId,
+      title: songTitle,
+      lyrics,
+      track_number: release ? release.tracks.length + 1 : 1
+    });
+    if (error) throw error;
+
+    event.target.reset();
+    await loadCatalog();
+    populateManageForms();
+    showMessage('lyrics-message', 'Letra publicada! Ela já aparece no catálogo.');
+  } catch (error) {
+    if (createdRelease) {
+      await loadCatalog();
+      populateManageForms();
+    }
+    const message = createdRelease
+      ? `O lançamento foi criado, mas a letra não foi salva. Tente novamente escolhendo o lançamento existente. ${error.message || ''}`
+      : error.message || 'Não consegui publicar. Confira a conexão e tente novamente.';
+    showMessage('lyrics-message', message, true);
+  }
 }
 
 function editArtist(artistId) {
@@ -604,6 +681,13 @@ async function start() {
     showMessage('manage-message', '');
     openDialog(manageDialog);
   });
+  document.querySelector('#post-lyrics-button').addEventListener('click', () => {
+    populateManageForms();
+    showMessage('lyrics-message', '');
+    openDialog(postLyricsDialog);
+  });
+  document.querySelector('#lyrics-artist').addEventListener('change', updatePostLyricsFields);
+  document.querySelector('#lyrics-mode').addEventListener('change', updatePostLyricsFields);
   document.querySelector('#logout-button').addEventListener('click', async () => {
     await supabaseClient?.auth.signOut({ scope: 'local' });
     await updateAuthUI(null);
@@ -652,6 +736,7 @@ async function start() {
     }
   });
   document.querySelector('#artist-form').addEventListener('submit', saveArtist);
+  document.querySelector('#post-lyrics-form').addEventListener('submit', postLyrics);
   document.querySelector('#release-form').addEventListener('submit', saveRelease);
   document.querySelector('#track-form').addEventListener('submit', saveTrack);
 

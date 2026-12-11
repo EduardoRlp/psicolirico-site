@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="description" content="Um cantinho para encontrar letras, artistas, álbuns e singles." />
     <title>PsicoLírico — letras e artistas</title>
-    <link rel="stylesheet" href="style.css?v=psicolirico-20261211-delete-owner" />
+    <link rel="stylesheet" href="style.css?v=psicolirico-20261211-post-lyrics" />
   </head>
   <body>
     <header class="topbar">
@@ -19,7 +19,8 @@
       </label>
       <a class="top-link" href="#artistas">Explorar</a>
       <button class="top-link top-button" id="login-button" type="button">Entrar</button>
-      <button class="top-link top-button" id="manage-button" type="button" hidden>Gerenciar</button>
+      <button class="top-link top-button" id="post-lyrics-button" type="button" hidden>＋ Postar letra</button>
+      <button class="top-link top-button" id="manage-button" type="button" hidden>Artistas</button>
       <button class="top-link top-button" id="logout-button" type="button" hidden>Sair</button>
     </header>
 
@@ -114,12 +115,12 @@
     <dialog id="manage-dialog" class="detail-dialog form-dialog manage-dialog">
       <button class="dialog-close" aria-label="Fechar">×</button>
       <div class="form-panel">
-        <p class="eyebrow">CATÁLOGO</p>
-        <h2>Gerenciar conteúdo</h2>
-        <p class="form-help">Adicione artistas, lançamentos e letras. As alterações aparecem no catálogo para todos que visitarem o site.</p>
+        <p class="eyebrow">PERFIS</p>
+        <h2>Gerenciar artistas</h2>
+        <p class="form-help">Crie e atualize os perfis dos artistas. Para publicar músicas e letras, use o botão “Postar letra”.</p>
         <p class="form-message" id="manage-message" role="status"></p>
         <section class="editor-section">
-          <h3>Artista</h3>
+          <h3>Perfil de artista</h3>
           <form id="artist-form" class="editor-form">
             <input id="artist-id" type="hidden" />
             <input id="artist-avatar-path" type="hidden" />
@@ -127,39 +128,68 @@
             <label>Estilo musical<input id="artist-genre" placeholder="Ex.: rap independente" /></label>
             <label>Descrição<textarea id="artist-bio" rows="3"></textarea></label>
             <label>Imagem do perfil<input id="artist-avatar" type="file" accept="image/png,image/jpeg,image/webp" /></label>
-            <button class="button button-light" type="submit">Salvar artista</button>
+            <button class="button button-light" type="submit">Salvar perfil</button>
           </form>
           <div class="manage-list" id="manage-artists"></div>
         </section>
-        <section class="editor-section">
-          <h3>Álbum ou single</h3>
-          <form id="release-form" class="editor-form">
-            <input id="release-id" type="hidden" />
-            <input id="release-cover-path" type="hidden" />
-            <label>Artista<select id="release-artist" required></select></label>
-            <label>Nome do lançamento<input id="release-title" required /></label>
-            <label>Tipo<select id="release-kind"><option value="single">Single</option><option value="album">Álbum</option></select></label>
-            <label>Ano (opcional)<input id="release-year" type="number" min="1900" max="2100" /></label>
-            <label>Capa<input id="release-cover" type="file" accept="image/png,image/jpeg,image/webp" /></label>
-            <button class="button button-light" type="submit">Salvar lançamento</button>
-          </form>
-          <div class="manage-list" id="manage-releases"></div>
-        </section>
-        <section class="editor-section">
-          <h3>Música e letra</h3>
-          <form id="track-form" class="editor-form">
-            <input id="track-id" type="hidden" />
-            <label>Lançamento<select id="track-release" required></select></label>
-            <label>Nome da música<input id="track-title" required /></label>
-            <label>Letra<textarea id="track-lyrics" rows="10" required></textarea></label>
-            <button class="button button-light" type="submit">Salvar música e letra</button>
-          </form>
-          <div class="manage-list" id="manage-tracks"></div>
-        </section>
+      </div>
+    </dialog>
+    <dialog id="post-lyrics-dialog" class="detail-dialog form-dialog post-lyrics-dialog">
+      <button class="dialog-close" aria-label="Fechar">×</button>
+      <div class="form-panel">
+        <p class="eyebrow">NOVO LANÇAMENTO</p>
+        <h2>Postar uma letra</h2>
+        <p class="form-help">Escolha o artista, preencha a música e a letra. Você também pode criar um single com capa ou adicionar a música a um lançamento que já existe.</p>
+        <p class="form-message" id="lyrics-message" role="status"></p>
+        <form id="post-lyrics-form" class="editor-form post-lyrics-form">
+          <label>Artista<select id="lyrics-artist" required></select></label>
+          <label>Onde essa música entra?
+            <select id="lyrics-mode" required>
+              <option value="single">Criar um single novo</option>
+              <option value="album">Adicionar faixa a um álbum novo</option>
+              <option value="existing">Adicionar a lançamento existente</option>
+            </select>
+          </label>
+          <label id="lyrics-album-title-wrap" hidden>Nome do álbum<input id="lyrics-album-title" /></label>
+          <label id="lyrics-existing-release-wrap" hidden>Lançamento existente<select id="lyrics-existing-release"></select></label>
+          <label id="lyrics-year-wrap">Ano (opcional)<input id="lyrics-year" type="number" min="1900" max="2100" /></label>
+          <label id="lyrics-cover-wrap">Imagem da capa (opcional)<input id="lyrics-cover" type="file" accept="image/png,image/jpeg,image/webp" /></label>
+          <label class="form-wide">Nome da música<input id="lyrics-title" required /></label>
+          <label class="form-wide">Letra<textarea id="lyrics-text" rows="12" placeholder="Cole ou escreva a letra aqui" required></textarea></label>
+          <button class="button button-light" type="submit">Publicar letra <span>↗</span></button>
+        </form>
+        <details class="secondary-editor">
+          <summary>Editar lançamento ou letra já publicados</summary>
+          <section class="editor-section">
+            <h3>Lançamentos</h3>
+            <form id="release-form" class="editor-form">
+              <input id="release-id" type="hidden" />
+              <input id="release-cover-path" type="hidden" />
+              <label>Artista<select id="release-artist" required></select></label>
+              <label>Nome do lançamento<input id="release-title" required /></label>
+              <label>Tipo<select id="release-kind"><option value="single">Single</option><option value="album">Álbum</option></select></label>
+              <label>Ano (opcional)<input id="release-year" type="number" min="1900" max="2100" /></label>
+              <label>Imagem da capa<input id="release-cover" type="file" accept="image/png,image/jpeg,image/webp" /></label>
+              <button class="button button-light" type="submit">Salvar lançamento</button>
+            </form>
+            <div class="manage-list" id="manage-releases"></div>
+          </section>
+          <section class="editor-section">
+            <h3>Letras</h3>
+            <form id="track-form" class="editor-form">
+              <input id="track-id" type="hidden" />
+              <label>Lançamento<select id="track-release" required></select></label>
+              <label>Nome da música<input id="track-title" required /></label>
+              <label>Letra<textarea id="track-lyrics" rows="10" required></textarea></label>
+              <button class="button button-light" type="submit">Salvar música e letra</button>
+            </form>
+            <div class="manage-list" id="manage-tracks"></div>
+          </section>
+        </details>
       </div>
     </dialog>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="config.js"></script>
-    <script src="script.js?v=psicolirico-20261211-delete-owner"></script>
+    <script src="script.js?v=psicolirico-20261211-post-lyrics"></script>
   </body>
 </html>
